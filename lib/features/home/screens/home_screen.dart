@@ -8,6 +8,7 @@ import '../../../data/models/event_model.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../../events/screens/event_detail_screen.dart';
 import '../../profile/screens/my_tickets_screen.dart';
+import '../../events/screens/all_events_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -264,22 +265,34 @@ class _HomeScreenState extends State<HomeScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Container(
-                          width: 4,
-                          height: 18,
-                          decoration: BoxDecoration(
-                            color: primaryAmethyst,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
+                        Row(
+                          children: [
+                            Container(
+                              width: 4,
+                              height: 18,
+                              decoration: BoxDecoration(
+                                color: primaryAmethyst,
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Text(
+                              "Sự kiện nổi bật 🌟",
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: textPrimary,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 8),
-                        const Text(
-                          "Sự kiện nổi bật 🌟",
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: textPrimary,
+                        TextButton(
+                          onPressed: () => Get.to(() => const AllEventsScreen(title: 'Sự kiện')),
+                          child: const Text(
+                            "Xem tất cả",
+                            style: TextStyle(color: Colors.deepPurple),
                           ),
                         ),
                       ],

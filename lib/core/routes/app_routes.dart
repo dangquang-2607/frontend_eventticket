@@ -8,6 +8,7 @@ import '../../features/profile/screens/change_email_screen.dart';
 import '../../features/profile/screens/change_password_screen.dart';
 import '../../features/admin/screens/user_management_screen.dart';
 import '../../features/admin/screens/ticket_management_screen.dart';
+import '../../features/events/screens/all_events_screen.dart';
 import 'auth_middleware.dart';
 
 class AppRoutes {
@@ -20,6 +21,7 @@ class AppRoutes {
   static const changePassword = '/change-password';
   static const userManagement = '/user-management';
   static const ticketManagement = '/ticket-management';
+  static const allEvents = '/all-events';
 }
 
 class AppPages {
@@ -52,6 +54,12 @@ class AppPages {
     GetPage(
       name: AppRoutes.changePassword,
       page: () => const ChangePasswordScreen(),
+      middlewares: [AuthMiddleware()],
+    ),
+
+    GetPage(
+      name: AppRoutes.allEvents,
+      page: () => const AllEventsScreen(),
       middlewares: [AuthMiddleware()],
     ),
 

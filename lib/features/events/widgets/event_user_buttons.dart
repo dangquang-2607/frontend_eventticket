@@ -11,11 +11,23 @@ class EventUserButtons extends StatefulWidget {
   final String eventTitle;
   final double price;
 
+  /// Trạng thái đăng ký hiệu lực (tất cả ưu tiên P1–P4 đã được áp dụng)
+  final bool isRegistrationOpen;
+
+  /// [P2] true nếu đã đủ vé (registeredCount >= maxAttendees)
+  final bool isAtCapacity;
+
+  /// true nếu sự kiện đã kết thúc (now > endTime)
+  final bool isEventEnded;
+
   const EventUserButtons({
     super.key,
     required this.eventId,
     required this.eventTitle,
     required this.price,
+    this.isRegistrationOpen = true,
+    this.isAtCapacity = false,
+    this.isEventEnded = false,
   });
 
   @override
@@ -212,6 +224,86 @@ class _EventUserButtonsState extends State<EventUserButtons> {
       );
     }
 
+    // Đóng đăng ký: hiển thị banner cụ thể theo lý do và disable nút
+    if (!widget.isRegistrationOpen) {
+      // Xác định nội dung banner theo lý do đóng
+      final String message;
+      final IconData bannerIcon;
+      final Color bannerBg;
+      final Color bannerBorder;
+      final Color bannerIconColor;
+
+      if (widget.isEventEnded) {
+        // Sự kiện đã kết thúc
+        message = 'Sự kiện đã kết thúc';
+        bannerIcon = Icons.event_busy_rounded;
+        bannerBg = Colors.grey.shade50;
+        bannerBorder = Colors.grey.shade300;
+        bannerIconColor = Colors.grey.shade600;
+      } else if (widget.isAtCapacity) {
+        // Đã đủ số lượng vé
+        message = 'Sự kiện đã đủ số lượng vé';
+        bannerIcon = Icons.group_off_rounded;
+        bannerBg = Colors.orange.shade50;
+        bannerBorder = Colors.orange.shade200;
+        bannerIconColor = Colors.orange.shade700;
+      } else {
+        // Đóng đăng ký (điều kiện P1, P3 hoặc admin đật thủ công)
+        message = 'Sự kiện đã đóng đăng ký';
+        bannerIcon = Icons.lock_rounded;
+        bannerBg = Colors.red.shade50;
+        bannerBorder = Colors.red.shade200;
+        bannerIconColor = Colors.red.shade600;
+      }
+
+      return Column(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: bannerBg,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: bannerBorder),
+            ),
+            child: Row(
+              children: [
+                Icon(bannerIcon, color: bannerIconColor, size: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    message,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                      color: Colors.black87,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: null, // disabled
+                  icon: const Icon(Icons.how_to_reg_rounded),
+                  label: const Text('Tham gia sự kiện'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.grey.shade300,
+                    foregroundColor: Colors.grey.shade600,
+                    minimumSize: const Size(double.infinity, 50),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
     return Row(
       children: [
         Expanded(
@@ -269,4 +361,3 @@ class _EventUserButtonsState extends State<EventUserButtons> {
     );
   }
 }
-

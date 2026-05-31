@@ -61,4 +61,81 @@ class Event {
       "registeredCount": registeredTickets,
     };
   }
+
+  // ──────────────────────────────────────────────────────
+  // Auto-computed getters — không cần admin cập nhật thủ công
+  // ──────────────────────────────────────────────────────
+
+  /// Trạng thái sự kiện tự động từ thời gian thực
+  String get computedStatus {
+    final now = DateTime.now();
+    if (now.isBefore(startTime)) return 'Sắp diễn ra';
+    if (now.isAfter(endTime)) return 'Đã kết thúc';
+    return 'Đang diễn ra';
+  }
+
+  /// [Ưu tiên 1] Còn < 1 ngày tới startTime → khóa vĩnh viễn
+  /// [Ưu tiên 2] Số đã đăng ký >= số vé tối đa → khóa vĩnh viễn
+  /// Admin không được mở lại khi bị lock vĩnh viễn.
+  bool get isRegistrationPermanentlyLocked {
+    final now = DateTime.now();
+    // P1: Trong vòng 1 ngày cuối trước khi sự kiện bắt đầu (hoặc đã bắt đầu)
+    if (now.isAfter(startTime.subtract(const Duration(days: 1)))) return true;
+    // P2: Hết vé (maxTickets > 0 để tránh lỗi khi sự kiện miễn phí không giới hạn)
+    if (maxTickets > 0 && registeredTickets >= maxTickets) return true;
+    return false;
+  }
+
+  /// Thời điểm hệ thống tự động đóng đăng ký trước sự kiện 2 tháng.
+  DateTime get registrationAutoCloseAt => DateTime(
+    startTime.year,
+    startTime.month - 2,
+    startTime.day,
+    startTime.hour,
+    startTime.minute,
+  );
+
+  /// Thời điểm khóa vĩnh viễn đăng ký trước sự kiện 1 ngày.
+  DateTime get registrationPermanentCloseAt =>
+      startTime.subtract(const Duration(days: 1));
+
+  /// [Ưu tiên 3] Đang trong cửa sổ tự động đóng (2 tháng trước start)
+  /// nhưng chưa bị lock vĩnh viễn — admin vẫn có thể mở lại.
+  bool get isInAutoCloseWindow {
+    if (isRegistrationPermanentlyLocked) return false;
+    return DateTime.now().isAfter(registrationAutoCloseAt);
+  }
+
+  /// Trạng thái đăng ký hiệu lực — áp dụng toàn bộ ưu tiên:
+  ///   P1 (< 1 ngày trước start)  → false vĩnh viễn
+  ///   P2 (đủ vé)                 → false vĩnh viễn
+  ///   P3 + P4                    → tôn trọng [isRegistrationOpen] từ server
+  ///                                (backend tự đặt false khi tới 2 tháng,
+  ///                                 admin có thể mở lại trước mốc P1/P2)
+  bool get computedIsRegistrationOpen {
+    if (isRegistrationPermanentlyLocked) return false;
+    return isRegistrationOpen;
+  }
+
+  /// Nhãn trạng thái đăng ký — dùng chung cho bộ lọc và badge card.
+  ///
+  /// - "Đang mở bán"             : isRegistrationOpen = true, chưa bị khóa P1/P2.
+  /// - "Sắp mở bán"              : isRegistrationOpen = false, chưa bị khóa P1/P2
+  ///                               (admin đóng thủ công hoặc auto-close 2 tháng).
+  /// - "Đã hết thời gian mở bán" : bị khóa vĩnh viễn (P1/P2) hoặc sự kiện đã kết thúc.
+  String get registrationFilterStatus {
+    // Nhóm 3: Đã đóng vĩnh viễn — không thể mở lại.
+    if (computedStatus == 'Đã kết thúc' || isRegistrationPermanentlyLocked) {
+      return 'Đã hết thời gian mở bán';
+    }
+
+    // Nhóm 2: Đang mở đăng ký (isRegistrationOpen = true, chưa bị P1/P2).
+    if (computedIsRegistrationOpen) {
+      return 'Đang mở bán';
+    }
+
+    // Nhóm 1: Đóng đăng ký nhưng chưa bị khóa vĩnh viễn
+    // → admin có thể mở lại bất cứ lúc nào.
+    return 'Sắp mở bán';
+  }
 }

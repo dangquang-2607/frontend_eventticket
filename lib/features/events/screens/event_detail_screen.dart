@@ -253,19 +253,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     debugPrint('startTime raw: ${event?['startTime']}');
     debugPrint('endTime raw: ${event?['endTime']}');
 
-    final List<String> statuses = [
-      "Sắp diễn ra",
-      "Đang diễn ra",
-      "Đã kết thúc",
-    ];
     final formatter = DateFormat("dd/MM/yyyy HH:mm");
-
-    // Khởi tạo state TRƯỚC showDialog để không bị reset khi rebuild
+    // Checkbox thủ công — kết hợp với ưu tiên P1/P2 khi lưu
     bool isRegistrationOpen = event?['isRegistrationOpen'] ?? false;
-    String eventStatus = event?['status'] ?? 'Sắp diễn ra';
-    if (!statuses.contains(eventStatus)) {
-      eventStatus = 'Sắp diễn ra';
-    }
     DateTime? startTime = event?['startTime'] != null
         ? DateTime.parse(event!['startTime'])
         : null;
@@ -321,6 +311,32 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
               }
             });
           }
+
+          // ── Tính trạng thái khóa dựa trên startTime hiện tại trong dialog ──
+          // Recomputed mỗi khi setState() được gọi (vd: khi đổi ngày)
+          final now = DateTime.now();
+          final bool lockByTime =
+              startTime != null &&
+              now.isAfter(startTime!.subtract(const Duration(days: 1)));
+          final bool lockByCapacity =
+              _maxAttendees > 0 && _registeredCount >= _maxAttendees;
+          final bool permanentlyLocked = lockByTime || lockByCapacity;
+          final String lockReason = lockByTime
+              ? 'Đã đến thời hạn đóng đăng ký vĩnh viễn'
+              : (lockByCapacity ? 'Sự kiện đã đủ số lượng vé' : '');
+          // P3: Đang trong cửa sổ 2-tháng (admin vẫn mở lại được)
+          final bool inAutoCloseWindow =
+              !permanentlyLocked &&
+              startTime != null &&
+              now.isAfter(
+                DateTime(
+                  startTime!.year,
+                  startTime!.month - 2,
+                  startTime!.day,
+                  startTime!.hour,
+                  startTime!.minute,
+                ),
+              );
 
           return AlertDialog(
             title: const Text('Chỉnh sửa sự kiện'),
@@ -427,36 +443,119 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       ),
                     ),
                   const SizedBox(height: 12),
+                  // ── Checkbox mở đăng ký với logic ưu tiên ──
                   CheckboxListTile(
-                    value: isRegistrationOpen,
-                    onChanged: (val) {
-                      debugPrint(
-                        'Checkbox tapped! Old: $isRegistrationOpen, New: $val',
-                      );
-                      setState(() => isRegistrationOpen = val ?? false);
-                      debugPrint('After setState: $isRegistrationOpen');
-                    },
+                    value: permanentlyLocked ? false : isRegistrationOpen,
+                    // Disable khi bị khóa vĩnh viễn (P1 hoặc P2)
+                    onChanged: permanentlyLocked
+                        ? null
+                        : (val) =>
+                              setState(() => isRegistrationOpen = val ?? false),
                     title: const Text('Mở đăng ký'),
+                    subtitle: Text(
+                      permanentlyLocked
+                          ? lockReason
+                          : (isRegistrationOpen
+                                ? 'Đang mở đăng ký'
+                                : 'Đang đóng đăng ký'),
+                      style: TextStyle(
+                        color: permanentlyLocked
+                            ? Colors.red.shade600
+                            : Colors.grey.shade600,
+                        fontSize: 12,
+                      ),
+                    ),
                     contentPadding: EdgeInsets.zero,
                     dense: true,
+                    activeColor: const Color(0xFF1A73E8),
+                    checkColor: Colors.white,
                   ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: eventStatus,
-                    decoration: const InputDecoration(labelText: 'Trạng thái'),
-                    items: statuses
-                        .map(
-                          (status) => DropdownMenuItem(
-                            value: status,
-                            child: Text(status),
+                  // Cảnh báo đỏ: đóng vĩnh viễn (P1 hoặc P2)
+                  if (permanentlyLocked)
+                    Container(
+                      margin: const EdgeInsets.only(top: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.red.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.red.shade200),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.lock_rounded,
+                            color: Colors.red.shade600,
+                            size: 16,
                           ),
-                        )
-                        .toList(),
-                    onChanged: (val) {
-                      if (val != null) {
-                        setState(() => eventStatus = val);
-                      }
-                    },
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              lockReason,
+                              style: TextStyle(
+                                color: Colors.red.shade700,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  // Cảnh báo vàng: cửa sổ 2-tháng, admin vẫn mở lại được (P3)
+                  if (inAutoCloseWindow)
+                    Container(
+                      margin: const EdgeInsets.only(top: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.orange.shade200),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.warning_amber_rounded,
+                            color: Colors.orange.shade700,
+                            size: 16,
+                          ),
+                          const SizedBox(width: 8),
+                          const Expanded(
+                            child: Text(
+                              'Đã qua thời điểm tự động đóng đăng ký (2 tháng trước sự kiện). '
+                              'Bạn vẫn có thể bật lại đăng ký.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.black87,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                  // Ghi chú xanh: trạng thái sự kiện tự động tính
+                  Row(
+                    children: const [
+                      Icon(
+                        Icons.auto_awesome_rounded,
+                        color: Colors.blue,
+                        size: 14,
+                      ),
+                      SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Trạng thái sự kiện (Sắp/Đang/Đã kết thúc) '
+                          'tự động tính theo thời gian — không cần nhập thủ công.',
+                          style: TextStyle(fontSize: 11, color: Colors.black54),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -518,10 +617,27 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                   );
                   debugPrint('startTime: ${startTime?.toIso8601String()}');
                   debugPrint('endTime: ${endTime?.toIso8601String()}');
-                  debugPrint(
-                    'isRegistrationOpen: $isRegistrationOpen (type: ${isRegistrationOpen.runtimeType})',
+                  // Tự động tính status từ thời gian
+                  final now = DateTime.now();
+                  final autoStatus = now.isBefore(startTime!)
+                      ? 'Sắp diễn ra'
+                      : (now.isAfter(endTime!)
+                            ? 'Đã kết thúc'
+                            : 'Đang diễn ra');
+
+                  // Áp dụng ưu tiên P1 & P2 để xác định isRegistrationOpen cuối cùng
+                  final maxT = int.tryParse(maxTicketsCtrl.text) ?? 0;
+                  // P1: Còn < 1 ngày tới startTime được chọn
+                  final saveLockedByTime = now.isAfter(
+                    startTime!.subtract(const Duration(days: 1)),
                   );
-                  debugPrint('eventStatus: $eventStatus');
+                  // P2: Đủ vé
+                  final saveLockedByCapacity =
+                      maxT > 0 && _registeredCount >= maxT;
+                  // Nếu bị lock vĩnh viễn → buộc false; ngược lại dùng checkbox
+                  final finalIsOpen = (saveLockedByTime || saveLockedByCapacity)
+                      ? false
+                      : isRegistrationOpen;
 
                   updateEvent(
                     titleCtrl.text.trim(),
@@ -529,10 +645,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     startTime!.toIso8601String(),
                     endTime!.toIso8601String(),
                     descCtrl.text.trim(),
-                    int.tryParse(maxTicketsCtrl.text) ?? 0,
+                    maxT,
                     double.tryParse(priceCtrl.text) ?? 0,
-                    isRegistrationOpen,
-                    eventStatus,
+                    finalIsOpen,
+                    autoStatus,
                   );
                 },
                 child: const Text('Lưu'),
@@ -592,6 +708,81 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       return '${formatter.format(priceNum)} đ';
     } catch (e) {
       return '0 đ';
+    }
+  }
+
+  /// Tính trạng thái sự kiện tự động từ startTime/endTime
+  String _computedStatus() {
+    if (event == null) return 'N/A';
+    try {
+      final start = DateTime.parse(event!['startTime'] as String);
+      final end = DateTime.parse(event!['endTime'] as String);
+      final now = DateTime.now();
+      if (now.isBefore(start)) return 'Sắp diễn ra';
+      if (now.isAfter(end)) return 'Đã kết thúc';
+      return 'Đang diễn ra';
+    } catch (_) {
+      return event!['status'] ?? 'N/A';
+    }
+  }
+
+  // ──────────── Registration priority helpers ────────────
+
+  /// Tiện ích: lấy số vé đã đăng ký từ event data
+  int get _registeredCount =>
+      (event?['registeredCount'] ?? event?['registeredTickets'] ?? 0) as int;
+
+  /// Tiện ích: lấy số vé tối đa từ event data
+  int get _maxAttendees =>
+      (event?['maxAttendees'] ?? event?['maxTickets'] ?? 0) as int;
+
+  /// [P1] Đóng vĩnh viễn nếu còn < 1 ngày tới startTime
+  bool _isLockedByTime() {
+    if (event == null) return false;
+    try {
+      final start = DateTime.parse(event!['startTime'] as String);
+      return DateTime.now().isAfter(start.subtract(const Duration(days: 1)));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// [P2] Đóng vĩnh viễn nếu đã đủ vé (registeredCount >= maxAttendees)
+  bool _isAtCapacity() {
+    if (event == null) return false;
+    return _maxAttendees > 0 && _registeredCount >= _maxAttendees;
+  }
+
+  /// Trả về trạng thái khóa vĩnh viễn kèm lý do (dùng để disable checkbox)
+  ({bool locked, String reason}) _registrationLockInfo() {
+    if (_isLockedByTime()) {
+      return (locked: true, reason: 'Đã đến thời hạn đóng đăng ký vĩnh viễn');
+    }
+    if (_isAtCapacity()) {
+      return (locked: true, reason: 'Sự kiện đã đủ số lượng vé');
+    }
+    return (locked: false, reason: '');
+  }
+
+  /// Trạng thái đăng ký hiệu lực — áp dụng toàn bộ ưu tiên:
+  ///   P1 (< 1 ngày)  → false vĩnh viễn
+  ///   P2 (đủ vé)     → false vĩnh viễn
+  ///   P3 + P4        → theo giá trị [isRegistrationOpen] admin lưu trên server
+  bool _computedIsRegistrationOpen() {
+    if (event == null) return false;
+    if (_registrationLockInfo().locked) return false;
+    return event!['isRegistrationOpen'] ?? false;
+  }
+
+  /// Màu badge theo trạng thái
+  Color _statusColor(String status) {
+    switch (status) {
+      case 'Đang diễn ra':
+        return Colors.green.shade600;
+      case 'Đã kết thúc':
+        return Colors.red.shade600;
+      default: // Sắp diễn ra
+        return Colors.orange.shade700;
     }
   }
 
@@ -727,28 +918,41 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             ),
                           ),
                         ),
-                        // Status badge
+                        // Status badge — tự tính theo thời gian thực
                         Positioned(
                           top: 12,
                           right: 12,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.65),
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: Colors.white24),
-                            ),
-                            child: Text(
-                              event!['status'] ?? 'N/A',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
-                              ),
-                            ),
+                          child: Builder(
+                            builder: (_) {
+                              final status = _computedStatus();
+                              return Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: _statusColor(status),
+                                  borderRadius: BorderRadius.circular(20),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.2,
+                                      ),
+                                      blurRadius: 6,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: Text(
+                                  status,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              );
+                            },
                           ),
                         ),
                       ],
@@ -835,15 +1039,30 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                 value:
                                     '${event!['registeredCount'] ?? event!['registeredTickets'] ?? 0} người',
                               ),
-                              // Registration status
-                              _buildInfoItem(
-                                icon: Icons.check_circle,
-                                iconColor: const Color(0xFF10B981),
-                                label: 'Mở đăng ký',
-                                value: (event!['isRegistrationOpen'] ?? false)
-                                    ? 'Mở đăng ký'
-                                    : 'Đóng đăng ký',
-                                isLast: true,
+                              // Trạng thái đăng ký — áp dụng toàn bộ ưu tiên P1-P4
+                              Builder(
+                                builder: (_) {
+                                  final isOpen = _computedIsRegistrationOpen();
+                                  final lockInfo = _registrationLockInfo();
+                                  // Hiển thị lý do cụ thể khi bị khóa vĩnh viễn
+                                  final String regValue =
+                                      (!isOpen && lockInfo.locked)
+                                      ? lockInfo.reason
+                                      : (isOpen
+                                            ? 'Mở đăng ký'
+                                            : 'Đóng đăng ký');
+                                  return _buildInfoItem(
+                                    icon: isOpen
+                                        ? Icons.lock_open_rounded
+                                        : Icons.lock_rounded,
+                                    iconColor: isOpen
+                                        ? Colors.green.shade600
+                                        : Colors.red.shade600,
+                                    label: 'Trạng thái đăng ký',
+                                    value: regValue,
+                                    isLast: true,
+                                  );
+                                },
                               ),
                             ],
                           ),
@@ -892,11 +1111,15 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                         EventMembersList(eventId: widget.eventId),
                         const SizedBox(height: 20),
 
+                        // User buttons
                         if (isUser)
                           EventUserButtons(
                             eventId: widget.eventId,
                             eventTitle: event!['title'] ?? 'Sự kiện',
                             price: double.tryParse((event!['ticketPrice'] ?? event!['price'] ?? 0).toString()) ?? 0.0,
+                            isRegistrationOpen: _computedIsRegistrationOpen(),
+                            isAtCapacity: _isAtCapacity(),
+                            isEventEnded: _computedStatus() == 'Đã kết thúc',
                           ),
                       ],
                     ),
