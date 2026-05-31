@@ -3,7 +3,7 @@ import '../../core/constants/api_constants.dart';
 import '../models/user_model.dart';
 
 class ProfileService {
-  static const String _baseUrl = AppConstants.profileEndpoint;
+  static String get _baseUrl => AppConstants.profileEndpoint;
 
   /// Lấy thông tin cá nhân dưới dạng UserModel
   static Future<UserModel> getProfile() async {

@@ -189,9 +189,11 @@ class _EventUserButtonsState extends State<EventUserButtons> {
       if (response.statusCode == 200 || response.statusCode == 201) {
         setState(() => isRegistered = true);
         if (!mounted) return;
-        Get.to(() => PaymentSuccessScreen(eventTitle: widget.eventTitle))?.then((_) {
-          checkRegistration();
-        });
+        Get.to(() => PaymentSuccessScreen(eventTitle: widget.eventTitle))?.then(
+          (_) {
+            checkRegistration();
+          },
+        );
       } else {
         final data = jsonDecode(response.body);
         if (!mounted) return;
@@ -201,9 +203,9 @@ class _EventUserButtonsState extends State<EventUserButtons> {
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("❌ Lỗi kết nối: $e")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("❌ Lỗi kết nối: $e")));
     } finally {
       setState(() => isLoading = false);
     }
@@ -312,11 +314,13 @@ class _EventUserButtonsState extends State<EventUserButtons> {
                 ? null
                 : () {
                     if (widget.price > 0) {
-                      Get.to(() => PaymentScreen(
-                            eventId: widget.eventId,
-                            eventTitle: widget.eventTitle,
-                            price: widget.price,
-                          ))?.then((_) {
+                      Get.to(
+                        () => PaymentScreen(
+                          eventId: widget.eventId,
+                          eventTitle: widget.eventTitle,
+                          price: widget.price,
+                        ),
+                      )?.then((_) {
                         checkRegistration();
                       });
                     } else {
@@ -333,7 +337,10 @@ class _EventUserButtonsState extends State<EventUserButtons> {
                 borderRadius: BorderRadius.circular(12),
               ),
               elevation: 0,
-              textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+              textStyle: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+              ),
             ),
             child: Text(isRegistered ? "Đã đăng ký" : "Tham gia sự kiện"),
           ),
@@ -352,7 +359,10 @@ class _EventUserButtonsState extends State<EventUserButtons> {
                 borderRadius: BorderRadius.circular(12),
               ),
               elevation: 0,
-              textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+              textStyle: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+              ),
             ),
             child: const Text("Hủy tham gia"),
           ),

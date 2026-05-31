@@ -76,12 +76,14 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           debugPrint('StartTime: ${decoded['startTime']}');
           debugPrint('EndTime: ${decoded['endTime']}');
           debugPrint(
-            'Price: ${decoded['price']} (type: ${decoded['price'].runtimeType})',
+            'Price: ${decoded['ticketPrice'] ?? decoded['price']} (type: ${(decoded['ticketPrice'] ?? decoded['price']).runtimeType})',
           );
           debugPrint(
-            'MaxTickets: ${decoded['maxTickets']} (type: ${decoded['maxTickets'].runtimeType})',
+            'MaxTickets: ${decoded['maxAttendees'] ?? decoded['maxTickets']} (type: ${(decoded['maxAttendees'] ?? decoded['maxTickets']).runtimeType})',
           );
-          debugPrint('RegisteredTickets: ${decoded['registeredTickets']}');
+          debugPrint(
+            'RegisteredTickets: ${decoded['registeredCount'] ?? decoded['registeredTickets']}',
+          );
           debugPrint('IsRegistrationOpen: ${decoded['isRegistrationOpen']}');
           debugPrint('Status: ${decoded['status']}');
 
@@ -838,7 +840,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
             ],
           ),
         ),
-        if (!isLast) const Divider(height: 1, color: Color(0xFFE2E8F0), indent: 60),
+        if (!isLast)
+          const Divider(height: 1, color: Color(0xFFE2E8F0), indent: 60),
       ],
     );
   }
@@ -887,9 +890,16 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         ],
       ),
       body: isLoading
-          ? const Center(child: CircularProgressIndicator(color: primaryAmethyst))
+          ? const Center(
+              child: CircularProgressIndicator(color: primaryAmethyst),
+            )
           : event == null
-          ? const Center(child: Text('Không có dữ liệu', style: TextStyle(color: Color(0xFF475569))))
+          ? const Center(
+              child: Text(
+                'Không có dữ liệu',
+                style: TextStyle(color: Color(0xFF475569)),
+              ),
+            )
           : SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -984,10 +994,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             border: Border.all(color: const Color(0xFFE2E8F0)),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+                                color: const Color(
+                                  0xFF0F172A,
+                                ).withValues(alpha: 0.03),
                                 blurRadius: 12,
                                 offset: const Offset(0, 4),
-                              )
+                              ),
                             ],
                           ),
                           child: Column(
@@ -1089,10 +1101,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             border: Border.all(color: const Color(0xFFE2E8F0)),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+                                color: const Color(
+                                  0xFF0F172A,
+                                ).withValues(alpha: 0.03),
                                 blurRadius: 12,
                                 offset: const Offset(0, 4),
-                              )
+                              ),
                             ],
                           ),
                           child: Text(
@@ -1116,7 +1130,14 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                           EventUserButtons(
                             eventId: widget.eventId,
                             eventTitle: event!['title'] ?? 'Sự kiện',
-                            price: double.tryParse((event!['ticketPrice'] ?? event!['price'] ?? 0).toString()) ?? 0.0,
+                            price:
+                                double.tryParse(
+                                  (event!['ticketPrice'] ??
+                                          event!['price'] ??
+                                          0)
+                                      .toString(),
+                                ) ??
+                                0.0,
                             isRegistrationOpen: _computedIsRegistrationOpen(),
                             isAtCapacity: _isAtCapacity(),
                             isEventEnded: _computedStatus() == 'Đã kết thúc',

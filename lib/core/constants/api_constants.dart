@@ -1,30 +1,39 @@
+import 'dart:io';
+
 class AppConstants {
-  // API Base URL
-  static const String apiBaseUrl = "http://10.0.2.2:5054/api";
+  // API Base URL — tự động chọn host theo platform
+  // Android Emulator: 10.0.2.2 trỏ về localhost máy host
+  // Windows / iOS / macOS / Web: dùng localhost trực tiếp
+  static String get apiBaseUrl {
+    if (Platform.isAndroid) {
+      return "http://10.0.2.2:5054/api";
+    }
+    return "http://localhost:5054/api";
+  }
 
   // Auth endpoints
-  static const String loginEndpoint = "$apiBaseUrl/auth/login";
-  static const String registerEndpoint = "$apiBaseUrl/auth/register";
+  static String get loginEndpoint => "$apiBaseUrl/auth/login";
+  static String get registerEndpoint => "$apiBaseUrl/auth/register";
 
   // Admin endpoints
-  static const String adminUsersEndpoint = "$apiBaseUrl/admin/users";
+  static String get adminUsersEndpoint => "$apiBaseUrl/admin/users";
 
   // Events endpoints
-  static const String eventsEndpoint = "$apiBaseUrl/events";
+  static String get eventsEndpoint => "$apiBaseUrl/events";
 
   // Ticket endpoints
-  static const String ticketTypesEndpoint = "$apiBaseUrl/ticket-types";
-  static const String ticketsEndpoint = "$apiBaseUrl/tickets";
+  static String get ticketTypesEndpoint => "$apiBaseUrl/ticket-types";
+  static String get ticketsEndpoint => "$apiBaseUrl/tickets";
 
   // Statistics endpoints
-  static const String statisticsRevenueEndpoint =
+  static String get statisticsRevenueEndpoint =>
       "$apiBaseUrl/admin/statistics/revenue";
-  static const String statisticsEventsEndpoint =
+  static String get statisticsEventsEndpoint =>
       "$apiBaseUrl/admin/statistics/events";
 
   // Profile endpoints
-  static const String profileEndpoint = "$apiBaseUrl/profile";
+  static String get profileEndpoint => "$apiBaseUrl/profile";
 
   // Registrations endpoints
-  static const String registrationsEndpoint = "$apiBaseUrl/registrations";
+  static String get registrationsEndpoint => "$apiBaseUrl/registrations";
 }

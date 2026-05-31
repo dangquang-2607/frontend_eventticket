@@ -3,7 +3,7 @@ import '../../core/constants/api_constants.dart';
 import '../models/event_model.dart';
 
 class EventService {
-  static const String _baseUrl = AppConstants.eventsEndpoint;
+  static String get _baseUrl => AppConstants.eventsEndpoint;
 
   /// Lấy danh sách sự kiện
   static Future<List<Event>> getEvents() async {
@@ -37,10 +37,7 @@ class EventService {
 
   /// Tạo sự kiện mới
   static Future<Event?> createEvent(Event event) async {
-    final data = await ApiClient.post(
-      _baseUrl,
-      body: event.toJson(),
-    );
+    final data = await ApiClient.post(_baseUrl, body: event.toJson());
     if (data != null) return Event.fromJson(data);
     return null;
   }
@@ -50,10 +47,7 @@ class EventService {
     if (event.id == null) return false;
 
     try {
-      await ApiClient.put(
-        "$_baseUrl/${event.id}",
-        body: event.toJson(),
-      );
+      await ApiClient.put("$_baseUrl/${event.id}", body: event.toJson());
       return true;
     } on ApiException {
       return false;

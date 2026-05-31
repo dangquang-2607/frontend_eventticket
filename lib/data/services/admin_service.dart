@@ -4,7 +4,7 @@ import '../models/user_model.dart';
 
 /// Service quản lý người dùng dành cho Admin/Organizer
 class AdminService {
-  static const String _baseUrl = AppConstants.adminUsersEndpoint;
+  static String get _baseUrl => AppConstants.adminUsersEndpoint;
 
   /// Lấy danh sách tất cả users, tuỳ chọn lọc theo role (client-side)
   static Future<List<UserModel>> getUsers({String? roleFilter}) async {

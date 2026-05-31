@@ -25,9 +25,14 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Event> filteredEvents = [];
   bool isLoading = true;
   final TextEditingController searchController = TextEditingController();
-  
+
   String selectedCategory = "Tất cả";
-  final List<String> categories = ["Tất cả", "Nhạc hội", "Công nghệ", "Hội thảo"];
+  final List<String> categories = [
+    "Tất cả",
+    "Nhạc hội",
+    "Công nghệ",
+    "Hội thảo",
+  ];
 
   // Royal Amethyst Light & Slate Color System
   static const Color bgColor = Color(0xFFF8FAFC);
@@ -67,8 +72,12 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => isLoading = false);
-      Get.snackbar("Lỗi", "Có lỗi xảy ra khi tải dữ liệu: $e",
-          backgroundColor: Colors.redAccent, colorText: Colors.white);
+      Get.snackbar(
+        "Lỗi",
+        "Có lỗi xảy ra khi tải dữ liệu: $e",
+        backgroundColor: Colors.redAccent,
+        colorText: Colors.white,
+      );
     }
   }
 
@@ -79,7 +88,8 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       filteredEvents = events.where((e) {
         // Apply search query
-        final matchesSearch = query.isEmpty ||
+        final matchesSearch =
+            query.isEmpty ||
             e.title.toLowerCase().contains(query) ||
             e.location.toLowerCase().contains(query);
 
@@ -87,18 +97,21 @@ class _HomeScreenState extends State<HomeScreen> {
         bool matchesCategory = true;
         if (cat != "tất cả") {
           if (cat == "nhạc hội") {
-            matchesCategory = e.title.toLowerCase().contains("nhạc") || 
-                              e.title.toLowerCase().contains("concert") || 
-                              e.description.toLowerCase().contains("nhạc");
+            matchesCategory =
+                e.title.toLowerCase().contains("nhạc") ||
+                e.title.toLowerCase().contains("concert") ||
+                e.description.toLowerCase().contains("nhạc");
           } else if (cat == "công nghệ") {
-            matchesCategory = e.title.toLowerCase().contains("công nghệ") || 
-                              e.title.toLowerCase().contains("tech") || 
-                              e.title.toLowerCase().contains("flutter") ||
-                              e.description.toLowerCase().contains("công nghệ");
+            matchesCategory =
+                e.title.toLowerCase().contains("công nghệ") ||
+                e.title.toLowerCase().contains("tech") ||
+                e.title.toLowerCase().contains("flutter") ||
+                e.description.toLowerCase().contains("công nghệ");
           } else if (cat == "hội thảo") {
-            matchesCategory = e.title.toLowerCase().contains("hội thảo") || 
-                              e.title.toLowerCase().contains("seminar") || 
-                              e.description.toLowerCase().contains("hội thảo");
+            matchesCategory =
+                e.title.toLowerCase().contains("hội thảo") ||
+                e.title.toLowerCase().contains("seminar") ||
+                e.description.toLowerCase().contains("hội thảo");
           }
         }
 
@@ -144,7 +157,10 @@ class _HomeScreenState extends State<HomeScreen> {
                           const SizedBox(height: 4),
                           const Text(
                             "Khám phá các sự kiện hot nhất",
-                            style: TextStyle(fontSize: 14, color: textSecondary),
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: textSecondary,
+                            ),
                           ),
                         ],
                       ),
@@ -153,18 +169,23 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: Container(
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            border: Border.all(color: primaryAmethyst, width: 2),
+                            border: Border.all(
+                              color: primaryAmethyst,
+                              width: 2,
+                            ),
                             boxShadow: [
                               BoxShadow(
                                 color: primaryAmethyst.withValues(alpha: 0.15),
                                 blurRadius: 8,
                                 spreadRadius: 1,
-                              )
+                              ),
                             ],
                           ),
                           child: const CircleAvatar(
                             radius: 22,
-                            backgroundImage: AssetImage('assets/images/avatar/user.png'),
+                            backgroundImage: AssetImage(
+                              'assets/images/avatar/user.png',
+                            ),
                           ),
                         ),
                       ),
@@ -183,10 +204,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       border: Border.all(color: borderColor, width: 1.5),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                          color: const Color(
+                            0xFF0F172A,
+                          ).withValues(alpha: 0.04),
                           blurRadius: 12,
                           offset: const Offset(0, 4),
-                        )
+                        ),
                       ],
                     ),
                     child: TextField(
@@ -194,16 +217,27 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: const TextStyle(color: textPrimary),
                       decoration: InputDecoration(
                         hintText: "Tìm kiếm tên sự kiện, địa điểm...",
-                        hintStyle: TextStyle(color: textSecondary.withValues(alpha: 0.6)),
-                        prefixIcon: const Icon(Icons.search, color: primaryAmethyst),
+                        hintStyle: TextStyle(
+                          color: textSecondary.withValues(alpha: 0.6),
+                        ),
+                        prefixIcon: const Icon(
+                          Icons.search,
+                          color: primaryAmethyst,
+                        ),
                         suffixIcon: searchController.text.isNotEmpty
                             ? IconButton(
-                                icon: const Icon(Icons.clear, size: 20, color: textSecondary),
+                                icon: const Icon(
+                                  Icons.clear,
+                                  size: 20,
+                                  color: textSecondary,
+                                ),
                                 onPressed: () => searchController.clear(),
                               )
                             : null,
                         border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 14,
+                        ),
                       ),
                     ),
                   ),
@@ -221,13 +255,15 @@ class _HomeScreenState extends State<HomeScreen> {
                               icon: Icons.confirmation_number_outlined,
                               label: "Quản lý vé",
                               color: primaryAmethyst,
-                              onTap: () => Get.toNamed(AppRoutes.ticketManagement),
+                              onTap: () =>
+                                  Get.toNamed(AppRoutes.ticketManagement),
                             ),
                             _buildSaaSAction(
                               icon: Icons.people_outline_rounded,
                               label: "Quản lý User",
                               color: primaryDark,
-                              onTap: () => Get.toNamed(AppRoutes.userManagement),
+                              onTap: () =>
+                                  Get.toNamed(AppRoutes.userManagement),
                             ),
                             _buildSaaSAction(
                               icon: Icons.event_note_outlined,
@@ -247,7 +283,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               icon: Icons.confirmation_number_outlined,
                               label: "Vé của tôi",
                               color: primaryDark,
-                              onTap: () => Get.to(() => const MyTicketsScreen()),
+                              onTap: () =>
+                                  Get.to(() => const MyTicketsScreen()),
                             ),
                             _buildSaaSAction(
                               icon: Icons.explore_outlined,
@@ -261,35 +298,45 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 28),
 
                 // Featured Events (Carousel Slider)
-                if (featured.isNotEmpty && searchController.text.isEmpty && selectedCategory == "Tất cả") ...[
+                if (featured.isNotEmpty &&
+                    searchController.text.isEmpty &&
+                    selectedCategory == "Tất cả") ...[
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 4,
-                              height: 18,
-                              decoration: BoxDecoration(
-                                color: primaryAmethyst,
-                                borderRadius: BorderRadius.circular(2),
+                        Flexible(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 4,
+                                height: 18,
+                                decoration: BoxDecoration(
+                                  color: primaryAmethyst,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            const Text(
-                              "Sự kiện nổi bật 🌟",
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: textPrimary,
+                              const SizedBox(width: 8),
+                              const Flexible(
+                                child: Text(
+                                  "Sự kiện nổi bật 🌟",
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: textPrimary,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                         TextButton(
-                          onPressed: () => Get.to(() => const AllEventsScreen(title: 'Sự kiện')),
+                          onPressed: () => Get.to(
+                            () => const AllEventsScreen(title: 'Sự kiện'),
+                          ),
                           child: const Text(
                             "Xem tất cả",
                             style: TextStyle(color: Colors.deepPurple),
@@ -357,7 +404,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             cat,
                             style: TextStyle(
                               color: isSelected ? Colors.white : textSecondary,
-                              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                              fontWeight: isSelected
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
                             ),
                           ),
                           selected: isSelected,
@@ -388,19 +437,31 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (isLoading)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 40.0),
-                    child: Center(child: CircularProgressIndicator(color: primaryAmethyst)),
+                    child: Center(
+                      child: CircularProgressIndicator(color: primaryAmethyst),
+                    ),
                   )
                 else if (filteredEvents.isEmpty)
                   Center(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 40.0, horizontal: 20),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 40.0,
+                        horizontal: 20,
+                      ),
                       child: Column(
                         children: [
-                          Icon(Icons.search_off_rounded, size: 48, color: textSecondary.withValues(alpha: 0.5)),
+                          Icon(
+                            Icons.search_off_rounded,
+                            size: 48,
+                            color: textSecondary.withValues(alpha: 0.5),
+                          ),
                           const SizedBox(height: 12),
                           const Text(
                             "Không tìm thấy sự kiện nào phù hợp.",
-                            style: TextStyle(fontSize: 15, color: textSecondary),
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: textSecondary,
+                            ),
                           ),
                         ],
                       ),
@@ -445,7 +506,7 @@ class _HomeScreenState extends State<HomeScreen> {
               color: const Color(0xFF0F172A).withValues(alpha: 0.03),
               blurRadius: 8,
               offset: const Offset(0, 2),
-            )
+            ),
           ],
         ),
         child: Column(
@@ -461,7 +522,11 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 8),
             Text(
               label,
-              style: const TextStyle(fontSize: 11, color: textPrimary, fontWeight: FontWeight.w600),
+              style: const TextStyle(
+                fontSize: 11,
+                color: textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
               textAlign: TextAlign.center,
             ),
           ],
@@ -472,8 +537,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildSaaSFeaturedCard(Event event) {
     final dateStr = "${event.startTime.day}/${event.startTime.month}";
-    final priceStr = event.price > 0 
-        ? "${NumberFormat('#,##0', 'vi_VN').format(event.price)}đ" 
+    final priceStr = event.price > 0
+        ? "${NumberFormat('#,##0', 'vi_VN').format(event.price)}đ"
         : "Free";
 
     return Container(
@@ -488,7 +553,7 @@ class _HomeScreenState extends State<HomeScreen> {
             color: const Color(0xFF0F172A).withValues(alpha: 0.05),
             blurRadius: 12,
             offset: const Offset(0, 4),
-          )
+          ),
         ],
       ),
       child: ClipRRect(
@@ -497,10 +562,7 @@ class _HomeScreenState extends State<HomeScreen> {
           fit: StackFit.expand,
           children: [
             // Event Image
-            Image.asset(
-              "assets/images/events/event.png",
-              fit: BoxFit.cover,
-            ),
+            Image.asset("assets/images/events/event.png", fit: BoxFit.cover),
             Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -547,12 +609,19 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Icon(Icons.location_on, size: 14, color: Colors.white70),
+                      const Icon(
+                        Icons.location_on,
+                        size: 14,
+                        color: Colors.white70,
+                      ),
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
                           event.location,
-                          style: const TextStyle(fontSize: 12, color: Color(0xFFE2E8F0)),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFFE2E8F0),
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -564,7 +633,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     width: double.infinity,
                     height: 36,
                     child: ElevatedButton(
-                      onPressed: () => Get.to(() => EventDetailScreen(eventId: event.id!, userRole: userRole)),
+                      onPressed: () => Get.to(
+                        () => EventDetailScreen(
+                          eventId: event.id!,
+                          userRole: userRole,
+                        ),
+                      ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: primaryAmethyst,
                         foregroundColor: Colors.white,
@@ -573,7 +647,13 @@ class _HomeScreenState extends State<HomeScreen> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: const Text("Chi tiết vé", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      child: const Text(
+                        "Chi tiết vé",
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -586,7 +666,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildSaaSNormalCard(Event event) {
-    final formattedPrice = event.price > 0 
+    final formattedPrice = event.price > 0
         ? "${NumberFormat('#,##0', 'vi_VN').format(event.price)} đ"
         : "Miễn phí";
 
@@ -601,12 +681,14 @@ class _HomeScreenState extends State<HomeScreen> {
             color: const Color(0xFF0F172A).withValues(alpha: 0.03),
             blurRadius: 10,
             offset: const Offset(0, 4),
-          )
+          ),
         ],
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
-        onTap: () => Get.to(() => EventDetailScreen(eventId: event.id!, userRole: userRole)),
+        onTap: () => Get.to(
+          () => EventDetailScreen(eventId: event.id!, userRole: userRole),
+        ),
         child: Padding(
           padding: const EdgeInsets.all(12.0),
           child: Row(
@@ -640,12 +722,19 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        const Icon(Icons.location_on, size: 12, color: primaryAmethyst),
+                        const Icon(
+                          Icons.location_on,
+                          size: 12,
+                          color: primaryAmethyst,
+                        ),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
                             event.location,
-                            style: const TextStyle(fontSize: 12, color: textSecondary),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: textSecondary,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -655,11 +744,21 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        const Icon(Icons.calendar_today, size: 12, color: primaryDark),
+                        const Icon(
+                          Icons.calendar_today,
+                          size: 12,
+                          color: primaryDark,
+                        ),
                         const SizedBox(width: 4),
-                        Text(
-                          "${event.startTime.day}/${event.startTime.month}/${event.startTime.year}",
-                          style: const TextStyle(fontSize: 12, color: textSecondary),
+                        Flexible(
+                          child: Text(
+                            "${event.startTime.day}/${event.startTime.month}/${event.startTime.year}",
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: textSecondary,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ],
                     ),
@@ -667,20 +766,30 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               // Price and arrow
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    formattedPrice,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: event.price > 0 ? primaryAmethyst : accentTeal,
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 110),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      formattedPrice,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: event.price > 0 ? primaryAmethyst : accentTeal,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Icon(Icons.arrow_forward_ios, size: 14, color: textSecondary),
-                ],
+                    const SizedBox(height: 8),
+                    const Icon(
+                      Icons.arrow_forward_ios,
+                      size: 14,
+                      color: textSecondary,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -696,10 +805,7 @@ class _HomeScreenState extends State<HomeScreen> {
         color: color,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.2),
-            blurRadius: 4,
-          )
+          BoxShadow(color: color.withValues(alpha: 0.2), blurRadius: 4),
         ],
       ),
       child: Text(
