@@ -319,12 +319,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           final now = DateTime.now();
           final bool lockByTime =
               startTime != null &&
-              now.isAfter(startTime!.subtract(const Duration(days: 1)));
+              now.isAfter(startTime!);
           final bool lockByCapacity =
               _maxAttendees > 0 && _registeredCount >= _maxAttendees;
           final bool permanentlyLocked = lockByTime || lockByCapacity;
           final String lockReason = lockByTime
-              ? 'Đã đến thời hạn đóng đăng ký vĩnh viễn'
+              ? 'Sự kiện đã bắt đầu, không thể đăng ký'
               : (lockByCapacity ? 'Sự kiện đã đủ số lượng vé' : '');
           // P3: Đang trong cửa sổ 2-tháng (admin vẫn mở lại được)
           final bool inAutoCloseWindow =
@@ -629,10 +629,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 
                   // Áp dụng ưu tiên P1 & P2 để xác định isRegistrationOpen cuối cùng
                   final maxT = int.tryParse(maxTicketsCtrl.text) ?? 0;
-                  // P1: Còn < 1 ngày tới startTime được chọn
-                  final saveLockedByTime = now.isAfter(
-                    startTime!.subtract(const Duration(days: 1)),
-                  );
+                  // P1: Sự kiện đã bắt đầu
+                  final saveLockedByTime = now.isAfter(startTime!);
                   // P2: Đủ vé
                   final saveLockedByCapacity =
                       maxT > 0 && _registeredCount >= maxT;
@@ -738,12 +736,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   int get _maxAttendees =>
       (event?['maxAttendees'] ?? event?['maxTickets'] ?? 0) as int;
 
-  /// [P1] Đóng vĩnh viễn nếu còn < 1 ngày tới startTime
+  /// [P1] Đóng vĩnh viễn nếu sự kiện đã bắt đầu
   bool _isLockedByTime() {
     if (event == null) return false;
     try {
       final start = DateTime.parse(event!['startTime'] as String);
-      return DateTime.now().isAfter(start.subtract(const Duration(days: 1)));
+      return DateTime.now().isAfter(start);
     } catch (_) {
       return false;
     }

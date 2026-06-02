@@ -6,6 +6,8 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:event_ticket_app/features/profile/screens/change_email_screen.dart';
 import 'my_tickets_screen.dart';
+import 'invoices_screen.dart';
+import 'favorite_events_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -249,6 +251,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       color: accentTeal,
                       onTap: () {
                         Get.to(() => const MyTicketsScreen());
+                      },
+                    ),
+                    _buildDivider(),
+                    _buildProfileMenuItem(
+                      icon: Icons.receipt_long_outlined,
+                      title: "Hóa đơn",
+                      color: Colors.amber.shade700,
+                      onTap: () {
+                        Get.to(() => const InvoicesScreen());
+                      },
+                    ),
+                    _buildDivider(),
+                    _buildProfileMenuItem(
+                      icon: Icons.favorite_border_rounded,
+                      title: "Sự kiện yêu thích",
+                      color: Colors.pink.shade400,
+                      onTap: () {
+                        Get.to(() => const FavoriteEventsScreen());
                       },
                     ),
                     _buildDivider(),

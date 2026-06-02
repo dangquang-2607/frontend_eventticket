@@ -20,7 +20,7 @@ class Event {
     required this.endTime,
     required this.maxTickets,
     required this.price,
-    this.isRegistrationOpen = false,
+    this.isRegistrationOpen = true,
     this.status = "Sắp diễn ra",
     this.registeredTickets = 0,
   });
@@ -74,13 +74,13 @@ class Event {
     return 'Đang diễn ra';
   }
 
-  /// [Ưu tiên 1] Còn < 1 ngày tới startTime → khóa vĩnh viễn
+  /// [Ưu tiên 1] Sự kiện đã bắt đầu → khóa vĩnh viễn
   /// [Ưu tiên 2] Số đã đăng ký >= số vé tối đa → khóa vĩnh viễn
   /// Admin không được mở lại khi bị lock vĩnh viễn.
   bool get isRegistrationPermanentlyLocked {
     final now = DateTime.now();
-    // P1: Trong vòng 1 ngày cuối trước khi sự kiện bắt đầu (hoặc đã bắt đầu)
-    if (now.isAfter(startTime.subtract(const Duration(days: 1)))) return true;
+    // P1: Sự kiện đã bắt đầu
+    if (now.isAfter(startTime)) return true;
     // P2: Hết vé (maxTickets > 0 để tránh lỗi khi sự kiện miễn phí không giới hạn)
     if (maxTickets > 0 && registeredTickets >= maxTickets) return true;
     return false;
@@ -95,9 +95,8 @@ class Event {
     startTime.minute,
   );
 
-  /// Thời điểm khóa vĩnh viễn đăng ký trước sự kiện 1 ngày.
-  DateTime get registrationPermanentCloseAt =>
-      startTime.subtract(const Duration(days: 1));
+  /// Thời điểm khóa vĩnh viễn đăng ký khi sự kiện bắt đầu.
+  DateTime get registrationPermanentCloseAt => startTime;
 
   /// [Ưu tiên 3] Đang trong cửa sổ tự động đóng (2 tháng trước start)
   /// nhưng chưa bị lock vĩnh viễn — admin vẫn có thể mở lại.

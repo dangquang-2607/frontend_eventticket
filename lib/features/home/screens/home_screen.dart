@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -5,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../data/services/event_service.dart';
 import '../../../data/models/event_model.dart';
+import '../../../data/services/favorite_service.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../../events/screens/event_detail_screen.dart';
 import '../../profile/screens/my_tickets_screen.dart';
@@ -25,6 +27,14 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Event> filteredEvents = [];
   bool isLoading = true;
   final TextEditingController searchController = TextEditingController();
+
+  // PageController and Timer for Auto-scrolling Featured Banner
+  late PageController _pageController;
+  int _currentPage = 0;
+  Timer? _carouselTimer;
+
+  // Local favorites set
+  Set<int> favoriteEventIds = {};
 
   String selectedCategory = "Tất cả";
   final List<String> categories = [
@@ -47,6 +57,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _pageController = PageController(initialPage: 0, viewportFraction: 1.0);
     userName = box.read("userName") ?? "Người dùng";
     userRole = box.read("role") ?? "User";
     searchController.addListener(_applyFiltersAndSearch);
@@ -55,20 +66,60 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _carouselTimer?.cancel();
+    _pageController.dispose();
     searchController.dispose();
     super.dispose();
+  }
+
+  void _startAutoPlay(int length) {
+    _carouselTimer?.cancel();
+    if (length <= 1) return;
+    _currentPage = 0;
+    _carouselTimer = Timer.periodic(const Duration(seconds: 4), (timer) {
+      if (_pageController.hasClients) {
+        _currentPage = (_currentPage + 1) % length;
+        _pageController.animateToPage(
+          _currentPage,
+          duration: const Duration(milliseconds: 600),
+          curve: Curves.easeInOutCubic,
+        );
+      }
+    });
+  }
+
+  String _formatViDate(DateTime dt) {
+    final weekdays = {
+      DateTime.monday: "T.Hai",
+      DateTime.tuesday: "T.Ba",
+      DateTime.wednesday: "T.Tư",
+      DateTime.thursday: "T.Năm",
+      DateTime.friday: "T.Sáu",
+      DateTime.saturday: "T.Bảy",
+      DateTime.sunday: "CN",
+    };
+    final wd = weekdays[dt.weekday] ?? "";
+    return "$wd, ${dt.day} Tháng ${dt.month}, ${dt.year}";
   }
 
   Future<void> fetchEvents() async {
     setState(() => isLoading = true);
     try {
       final result = await EventService.getEvents();
+      // Fetch favorites from database
+      final favIds = await FavoriteService.getFavoriteIds();
+      
       if (!mounted) return;
       setState(() {
         events = result;
+        favoriteEventIds = favIds.toSet();
         _applyFiltersAndSearch();
         isLoading = false;
       });
+      
+      // Start auto play for featured events
+      final featuredCount = events.take(3).length;
+      _startAutoPlay(featuredCount);
     } catch (e) {
       if (!mounted) return;
       setState(() => isLoading = false);
@@ -304,42 +355,22 @@ class _HomeScreenState extends State<HomeScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Flexible(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 4,
-                                height: 18,
-                                decoration: BoxDecoration(
-                                  color: primaryAmethyst,
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              const Flexible(
-                                child: Text(
-                                  "Sự kiện nổi bật 🌟",
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    color: textPrimary,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
+                        Container(
+                          width: 4,
+                          height: 18,
+                          decoration: BoxDecoration(
+                            color: primaryAmethyst,
+                            borderRadius: BorderRadius.circular(2),
                           ),
                         ),
-                        TextButton(
-                          onPressed: () => Get.to(
-                            () => const AllEventsScreen(title: 'Sự kiện'),
-                          ),
-                          child: const Text(
-                            "Xem tất cả",
-                            style: TextStyle(color: Colors.deepPurple),
+                        const SizedBox(width: 8),
+                        const Text(
+                          "Sự kiện nổi bật 🌟",
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: textPrimary,
                           ),
                         ),
                       ],
@@ -347,10 +378,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 16),
                   SizedBox(
-                    height: 250,
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    height: 240,
+                    child: PageView.builder(
+                      controller: _pageController,
+                      onPageChanged: (index) {
+                        _currentPage = index;
+                      },
                       itemCount: featured.length,
                       itemBuilder: (context, index) {
                         return _buildSaaSFeaturedCard(featured[index]);
@@ -364,71 +397,42 @@ class _HomeScreenState extends State<HomeScreen> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16.0),
                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Container(
-                        width: 4,
-                        height: 18,
-                        decoration: BoxDecoration(
-                          color: primaryDark,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
+                      Row(
+                        children: [
+                          Container(
+                            width: 4,
+                            height: 18,
+                            decoration: BoxDecoration(
+                              color: primaryDark,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Text(
+                            "Khám phá theo danh mục",
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: textPrimary,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      const Text(
-                        "Khám phá theo danh mục",
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: textPrimary,
+                      TextButton(
+                        onPressed: () => Get.to(
+                          () => const AllEventsScreen(title: 'Sự kiện'),
+                        ),
+                        child: const Text(
+                          "Xem tất cả",
+                          style: TextStyle(
+                            color: Colors.deepPurple,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Category Chips List
-                SizedBox(
-                  height: 38,
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    itemCount: categories.length,
-                    itemBuilder: (context, index) {
-                      final cat = categories[index];
-                      final isSelected = selectedCategory == cat;
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                        child: ChoiceChip(
-                          label: Text(
-                            cat,
-                            style: TextStyle(
-                              color: isSelected ? Colors.white : textSecondary,
-                              fontWeight: isSelected
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
-                            ),
-                          ),
-                          selected: isSelected,
-                          selectedColor: primaryAmethyst,
-                          backgroundColor: cardColor,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                            side: BorderSide(
-                              color: isSelected ? primaryAmethyst : borderColor,
-                            ),
-                          ),
-                          onSelected: (selected) {
-                            if (selected) {
-                              setState(() {
-                                selectedCategory = cat;
-                                _applyFiltersAndSearch();
-                              });
-                            }
-                          },
-                        ),
-                      );
-                    },
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -468,13 +472,19 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   )
                 else
-                  ListView.builder(
+                  GridView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     padding: const EdgeInsets.symmetric(horizontal: 16),
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 0.61,
+                    ),
                     itemCount: filteredEvents.length,
                     itemBuilder: (context, index) {
-                      return _buildSaaSNormalCard(filteredEvents[index]);
+                      return _buildSaaSNormalGridCard(filteredEvents[index]);
                     },
                   ),
               ],
@@ -542,8 +552,7 @@ class _HomeScreenState extends State<HomeScreen> {
         : "Free";
 
     return Container(
-      width: 280,
-      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(24),
@@ -665,13 +674,15 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildSaaSNormalCard(Event event) {
+  Widget _buildSaaSNormalGridCard(Event event) {
+    final isFavorite = favoriteEventIds.contains(event.id);
     final formattedPrice = event.price > 0
-        ? "${NumberFormat('#,##0', 'vi_VN').format(event.price)} đ"
+        ? "${NumberFormat('#,##0', 'vi_VN').format(event.price)}đ"
         : "Miễn phí";
+    final dateStr = _formatViDate(event.startTime);
+    final statusText = event.computedStatus;
 
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(20),
@@ -689,75 +700,235 @@ class _HomeScreenState extends State<HomeScreen> {
         onTap: () => Get.to(
           () => EventDetailScreen(eventId: event.id!, userRole: userRole),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(12.0),
-          child: Row(
-            children: [
-              // Event Thumbnail
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Image.asset(
-                  "assets/images/events/event.png",
-                  width: 80,
-                  height: 80,
-                  fit: BoxFit.cover,
-                ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Image + Favorite Button
+            Expanded(
+              flex: 11,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ClipRRect(
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                    child: Image.asset(
+                      "assets/images/events/event.png",
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: GestureDetector(
+                      onTap: () async {
+                        final eventId = event.id!;
+                        final isCurrentlyFavorite = favoriteEventIds.contains(eventId);
+                        
+                        // Snappy local UI update
+                        setState(() {
+                          if (isCurrentlyFavorite) {
+                            favoriteEventIds.remove(eventId);
+                          } else {
+                            favoriteEventIds.add(eventId);
+                          }
+                        });
+
+                        bool apiSuccess = false;
+                        if (isCurrentlyFavorite) {
+                          apiSuccess = await FavoriteService.removeFavorite(eventId);
+                        } else {
+                          apiSuccess = await FavoriteService.addFavorite(eventId);
+                        }
+
+                        if (!apiSuccess) {
+                          // Revert UI on failure
+                          setState(() {
+                            if (isCurrentlyFavorite) {
+                              favoriteEventIds.add(eventId);
+                            } else {
+                              favoriteEventIds.remove(eventId);
+                            }
+                          });
+                          Get.snackbar(
+                            "Thất bại",
+                            "Không thể cập nhật danh sách yêu thích. Vui lòng thử lại.",
+                            backgroundColor: Colors.redAccent,
+                            colorText: Colors.white,
+                            snackPosition: SnackPosition.BOTTOM,
+                          );
+                        } else {
+                          Get.snackbar(
+                            "Yêu thích",
+                            isCurrentlyFavorite 
+                              ? "Đã bỏ yêu thích sự kiện: ${event.title}" 
+                              : "Đã thêm sự kiện vào yêu thích: ${event.title}",
+                            backgroundColor: primaryAmethyst,
+                            colorText: Colors.white,
+                            duration: const Duration(seconds: 2),
+                            snackPosition: SnackPosition.BOTTOM,
+                          );
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black12,
+                              blurRadius: 4,
+                              offset: Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Icon(
+                          isFavorite ? Icons.favorite : Icons.favorite_border,
+                          size: 16,
+                          color: isFavorite ? Colors.red : Colors.grey.shade600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 16),
-              // Event Info
-              Expanded(
+            ),
+            // Details
+            Expanded(
+              flex: 15,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 8.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
+                    // Status Badge (Upcoming/Sắp diễn ra)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: statusText == 'Đã kết thúc'
+                            ? Colors.grey.shade100
+                            : const Color(0xFFFFF7ED), // Light orange
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        statusText,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: statusText == 'Đã kết thúc'
+                              ? Colors.grey.shade600
+                              : const Color(0xFFEA580C), // Dark orange
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    // Title
                     Text(
                       event.title,
                       style: const TextStyle(
-                        fontSize: 15,
+                        fontSize: 13,
                         fontWeight: FontWeight.bold,
                         color: textPrimary,
                       ),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.location_on,
-                          size: 12,
-                          color: primaryAmethyst,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            event.location,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: textSecondary,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
                     ),
                     const SizedBox(height: 4),
-                    Row(
+                    // Date & Location Info
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(
-                          Icons.calendar_today,
-                          size: 12,
-                          color: primaryDark,
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            "${event.startTime.day}/${event.startTime.month}/${event.startTime.year}",
-                            style: const TextStyle(
-                              fontSize: 12,
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.calendar_today_outlined,
+                              size: 11,
                               color: textSecondary,
                             ),
-                            overflow: TextOverflow.ellipsis,
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                dateStr,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  color: textSecondary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.location_on_outlined,
+                              size: 11,
+                              color: textSecondary,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                event.location,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  color: textSecondary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    // Price + Ticket Icon Button
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        if (event.price > 0)
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                "Chỉ từ",
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  color: textSecondary,
+                                ),
+                              ),
+                              Text(
+                                formattedPrice,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: textPrimary,
+                                ),
+                              ),
+                            ],
+                          )
+                        else
+                          Text(
+                            "Miễn phí",
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.green.shade600,
+                            ),
+                          ),
+                        Container(
+                          padding: const EdgeInsets.all(5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF2563EB), // Dodger Blue
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(
+                            Icons.confirmation_number_outlined,
+                            color: Colors.white,
+                            size: 13,
                           ),
                         ),
                       ],
@@ -765,34 +936,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
-              // Price and arrow
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 110),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      formattedPrice,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: event.price > 0 ? primaryAmethyst : accentTeal,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                      maxLines: 1,
-                    ),
-                    const SizedBox(height: 8),
-                    const Icon(
-                      Icons.arrow_forward_ios,
-                      size: 14,
-                      color: textSecondary,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

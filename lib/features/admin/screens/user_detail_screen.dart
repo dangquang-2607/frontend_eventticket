@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import '../../../data/services/admin_service.dart';
@@ -501,24 +501,30 @@ class _UserDetailScreenState extends State<UserDetailScreen>
 
   @override
   Widget build(BuildContext context) {
+    const primaryAmethyst = Color(0xFF7C3AED);
+    const textPrimary = Color(0xFF0F172A);
+    const borderSlate = Color(0xFFE2E8F0);
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _navigateBack();
       },
       child: Scaffold(
-        backgroundColor: Colors.grey[50],
+        backgroundColor: const Color(0xFFF8FAFC),
         appBar: AppBar(
           backgroundColor: Colors.white,
           elevation: 0,
+          scrolledUnderElevation: 0,
+          centerTitle: true,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: Colors.black87),
+            icon: const Icon(Icons.arrow_back_ios_new, color: textPrimary, size: 18),
             onPressed: _navigateBack,
           ),
           title: Text(
             _user.userName,
             style: const TextStyle(
-              color: Colors.black87,
+              color: textPrimary,
               fontWeight: FontWeight.bold,
               fontSize: 18,
             ),
@@ -533,25 +539,36 @@ class _UserDetailScreenState extends State<UserDetailScreen>
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.deepPurple,
+                          color: primaryAmethyst,
                         ),
                       ),
                     )
                   : IconButton(
                       icon: const Icon(
                         Icons.manage_accounts_outlined,
-                        color: Colors.black87,
+                        color: textPrimary,
                       ),
                       onPressed: _showEditInfoDialog,
                       tooltip: 'Chỉnh sửa thông tin',
                     ),
           ],
-          bottom: TabBar(
-            controller: _tabController,
-            labelColor: Colors.deepPurple,
-            unselectedLabelColor: Colors.grey,
-            indicatorColor: Colors.deepPurple,
-            tabs: _tabs.map((t) => Tab(text: t)).toList(),
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(48),
+            child: Column(
+              children: [
+                TabBar(
+                  controller: _tabController,
+                  labelColor: primaryAmethyst,
+                  unselectedLabelColor: const Color(0xFF64748B),
+                  indicatorColor: primaryAmethyst,
+                  indicatorWeight: 3,
+                  labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
+                  tabs: _tabs.map((t) => Tab(text: t)).toList(),
+                ),
+                Container(color: borderSlate, height: 1),
+              ],
+            ),
           ),
         ),
         body: Column(
@@ -576,118 +593,128 @@ class _UserDetailScreenState extends State<UserDetailScreen>
   // ─── HEADER ───────────────────────────────────────────────────────────────────
 
   Widget _buildProfileHeader() {
+    const primaryAmethyst = Color(0xFF7C3AED);
+    const textPrimary = Color(0xFF0F172A);
+    const borderSlate = Color(0xFFE2E8F0);
+
     return Container(
       color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      child: Column(
         children: [
-          _buildAvatarWithLock(),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+          Row(
+            children: [
+              _buildAvatarWithLock(),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Flexible(
-                      child: Text(
-                        _user.userName,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (_isSelf) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 1,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.deepPurple.shade50,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          'Bạn',
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: Colors.deepPurple.shade700,
-                            fontWeight: FontWeight.w600,
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            _user.userName,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: textPrimary,
+                            ),
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  _user.email,
-                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    _roleBadge(_user.role),
-                    const SizedBox(width: 6),
-                    _lockBadge(_user.isLocked),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          Column(
-            children: [
-              // Toggle lock
-              if (!_isSelf)
-                _isTogglingLock
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : IconButton(
-                        onPressed: _showLockDialog,
-                        icon: Icon(
-                          _user.isLocked ? Icons.lock_open : Icons.lock,
-                          color: _user.isLocked ? Colors.green : Colors.orange,
-                        ),
-                        tooltip: _user.isLocked ? 'Mở khóa' : 'Khóa',
-                      ),
-              // Edit role
-              _isUpdatingRole
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : IconButton(
-                      onPressed: _showEditRoleDialog,
-                      icon: const Icon(
-                        Icons.edit_outlined,
-                        color: Colors.deepPurple,
-                      ),
-                      tooltip: 'Đổi vai trò',
+                        if (_isSelf) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF5F3FF),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Text(
+                              'Bạn',
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: primaryAmethyst,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-              // Delete
-              if (!_isSelf)
-                _isDeleting
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : IconButton(
-                        onPressed: _showDeleteDialog,
-                        icon: Icon(
-                          Icons.delete_outline,
-                          color: Colors.red.shade400,
+                    const SizedBox(height: 4),
+                    Text(
+                      _user.email,
+                      style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        _roleBadge(_user.role),
+                        const SizedBox(width: 6),
+                        _lockBadge(_user.isLocked),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Toggle lock
+                  if (!_isSelf)
+                    _isTogglingLock
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: primaryAmethyst),
+                          )
+                        : IconButton(
+                            onPressed: _showLockDialog,
+                            icon: Icon(
+                              _user.isLocked ? Icons.lock_open_rounded : Icons.lock_rounded,
+                              color: _user.isLocked ? Colors.green.shade600 : Colors.orange.shade600,
+                            ),
+                            tooltip: _user.isLocked ? 'Mở khóa' : 'Khóa',
+                          ),
+                  // Edit role
+                  _isUpdatingRole
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: primaryAmethyst),
+                        )
+                      : IconButton(
+                          onPressed: _showEditRoleDialog,
+                          icon: const Icon(
+                            Icons.edit_outlined,
+                            color: primaryAmethyst,
+                          ),
+                          tooltip: 'Đổi vai trò',
                         ),
-                        tooltip: 'Xóa tài khoản',
-                      ),
+                  // Delete
+                  if (!_isSelf)
+                    _isDeleting
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.red),
+                          )
+                        : IconButton(
+                            onPressed: _showDeleteDialog,
+                            icon: Icon(
+                              Icons.delete_outline_rounded,
+                              color: Colors.red.shade500,
+                            ),
+                            tooltip: 'Xóa tài khoản',
+                          ),
+                ],
+              ),
             ],
           ),
         ],
@@ -696,17 +723,18 @@ class _UserDetailScreenState extends State<UserDetailScreen>
   }
 
   Widget _buildAvatarWithLock() {
+    const primaryAmethyst = Color(0xFF7C3AED);
     return Stack(
       children: [
         CircleAvatar(
           radius: 30,
-          backgroundColor: Colors.deepPurple.shade100,
+          backgroundColor: const Color(0xFFF5F3FF),
           child: Text(
             _user.userName.isNotEmpty ? _user.userName[0].toUpperCase() : 'U',
             style: const TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
-              color: Colors.deepPurple,
+              color: primaryAmethyst,
             ),
           ),
         ),
@@ -715,12 +743,12 @@ class _UserDetailScreenState extends State<UserDetailScreen>
             right: 0,
             bottom: 0,
             child: Container(
-              padding: const EdgeInsets.all(2),
+              padding: const EdgeInsets.all(3),
               decoration: const BoxDecoration(
                 color: Colors.white,
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.lock, size: 12, color: Colors.red.shade600),
+              child: Icon(Icons.lock_rounded, size: 12, color: Colors.red.shade600),
             ),
           ),
       ],
@@ -730,17 +758,20 @@ class _UserDetailScreenState extends State<UserDetailScreen>
   Widget _roleBadge(String role) {
     final isOrg = role.toLowerCase() == 'organizer';
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: isOrg ? Colors.orange.shade100 : Colors.blue.shade100,
-        borderRadius: BorderRadius.circular(10),
+        color: isOrg ? const Color(0xFFFFF7ED) : const Color(0xFFEFF6FF),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isOrg ? const Color(0xFFFFEDD5) : const Color(0xFFDBEAFE),
+        ),
       ),
       child: Text(
         role,
         style: TextStyle(
           fontSize: 10,
-          fontWeight: FontWeight.w600,
-          color: isOrg ? Colors.orange.shade700 : Colors.blue.shade700,
+          fontWeight: FontWeight.bold,
+          color: isOrg ? const Color(0xFFEA580C) : const Color(0xFF2563EB),
         ),
       ),
     );
@@ -748,17 +779,20 @@ class _UserDetailScreenState extends State<UserDetailScreen>
 
   Widget _lockBadge(bool locked) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: locked ? Colors.red.shade50 : Colors.green.shade50,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: locked ? Colors.red.shade100 : Colors.green.shade100,
+        ),
       ),
       child: Text(
         locked ? 'Đã khóa' : 'Hoạt động',
         style: TextStyle(
           fontSize: 10,
-          fontWeight: FontWeight.w600,
-          color: locked ? Colors.red.shade600 : Colors.green.shade600,
+          fontWeight: FontWeight.bold,
+          color: locked ? Colors.red.shade700 : Colors.green.shade700,
         ),
       ),
     );
@@ -772,7 +806,7 @@ class _UserDetailScreenState extends State<UserDetailScreen>
       child: Column(
         children: [
           _infoCard('Thông tin cơ bản', [
-            _infoRow('Tên đăng nhập', _user.userName, Icons.person_outline),
+            _infoRow('Tên đăng nhập', _user.userName, Icons.person_outline_rounded),
             _divider(),
             _infoRow('Email', _user.email, Icons.email_outlined),
             _divider(),
@@ -781,7 +815,7 @@ class _UserDetailScreenState extends State<UserDetailScreen>
             _infoRow(
               'Trạng thái',
               _user.isLocked ? 'Đã khóa' : 'Hoạt động',
-              _user.isLocked ? Icons.lock : Icons.check_circle_outline,
+              _user.isLocked ? Icons.lock_outline_rounded : Icons.check_circle_outline_rounded,
             ),
           ]),
           const SizedBox(height: 16),
@@ -789,7 +823,7 @@ class _UserDetailScreenState extends State<UserDetailScreen>
             _infoRow(
               'Ngày đăng ký',
               _fmtFull(_user.createdDate),
-              Icons.calendar_today,
+              Icons.calendar_today_rounded,
             ),
             _divider(),
             _infoRow(
@@ -797,7 +831,7 @@ class _UserDetailScreenState extends State<UserDetailScreen>
               _user.lastLoginDate != null
                   ? _fmtFull(_user.lastLoginDate!)
                   : 'Chưa đăng nhập',
-              Icons.access_time,
+              Icons.access_time_rounded,
             ),
           ]),
         ],

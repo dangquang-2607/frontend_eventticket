@@ -24,7 +24,7 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
   DateTime? endTime;
 
   bool isLoading = false;
-  bool isRegistrationOpen = false;
+  bool isRegistrationOpen = true;
   String eventStatus = "Sắp diễn ra";
   int registeredTickets = 0;
 
@@ -157,453 +157,411 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
   @override
   Widget build(BuildContext context) {
     final formatter = DateFormat("dd/MM/yyyy HH:mm");
+    const primaryAmethyst = Color(0xFF7C3AED);
+    const secondaryViolet = Color(0xFFC084FC);
+    const textPrimary = Color(0xFF0F172A);
+    const textSecondary = Color(0xFF475569);
+    const borderSlate = Color(0xFFE2E8F0);
+
+    InputDecoration inputStyle(String label, IconData icon) {
+      return InputDecoration(
+        labelText: label,
+        labelStyle: const TextStyle(color: textSecondary, fontSize: 14),
+        prefixIcon: Icon(icon, color: textSecondary, size: 20),
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: borderSlate, width: 1),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: primaryAmethyst, width: 2),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Colors.red, width: 1),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Colors.red, width: 2),
+        ),
+      );
+    }
 
     return Scaffold(
+      backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
         title: const Text("Tạo sự kiện mới"),
         backgroundColor: Colors.white,
-        elevation: 1,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
+          icon: const Icon(Icons.arrow_back_ios_new, color: textPrimary, size: 18),
           onPressed: () => Navigator.pop(context),
         ),
         titleTextStyle: const TextStyle(
-          color: Colors.black,
+          color: textPrimary,
           fontSize: 18,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.bold,
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: borderSlate, height: 1),
         ),
       ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            children: [
-              // Tiêu đề sự kiện
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: TextFormField(
-                  controller: titleCtrl,
-                  decoration: InputDecoration(
-                    labelText: "Tiêu đề sự kiện",
-                    border: InputBorder.none,
-                    enabledBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(
-                        color: Color(0xFFDDDDDD),
-                        width: 1,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Form Container
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: borderSlate),
+                    boxShadow: [
+                      BoxShadow(
+                        color: textPrimary.withValues(alpha: 0.03),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
                       ),
-                    ),
-                    focusedBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: Colors.blue, width: 1),
-                    ),
+                    ],
                   ),
-                  validator: (v) =>
-                      v == null || v.isEmpty ? "Không được bỏ trống" : null,
-                ),
-              ),
-
-              // Mô tả
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: TextFormField(
-                  controller: descCtrl,
-                  decoration: InputDecoration(
-                    labelText: "Mô tả",
-                    border: InputBorder.none,
-                    enabledBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(
-                        color: Color(0xFFDDDDDD),
-                        width: 1,
-                      ),
-                    ),
-                    focusedBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: Colors.blue, width: 1),
-                    ),
-                  ),
-                  maxLines: 3,
-                ),
-              ),
-
-              // Địa điểm
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: TextFormField(
-                  controller: locationCtrl,
-                  decoration: InputDecoration(
-                    labelText: "Địa điểm",
-                    border: InputBorder.none,
-                    enabledBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(
-                        color: Color(0xFFDDDDDD),
-                        width: 1,
-                      ),
-                    ),
-                    focusedBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: Colors.blue, width: 1),
-                    ),
-                  ),
-                ),
-              ),
-
-              // Số lượng vé tối đa
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: TextFormField(
-                  controller: maxTicketsCtrl,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: InputDecoration(
-                    labelText: "Số lượng vé tối đa",
-                    border: InputBorder.none,
-                    enabledBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(
-                        color: Color(0xFFDDDDDD),
-                        width: 1,
-                      ),
-                    ),
-                    focusedBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: Colors.blue, width: 1),
-                    ),
-                  ),
-                  validator: (v) {
-                    if (v == null || v.isEmpty) {
-                      return "Không được bỏ trống";
-                    }
-                    if (int.tryParse(v) == null) {
-                      return "Vui lòng nhập số nguyên dương";
-                    }
-                    if (int.parse(v) <= 0) {
-                      return "Số vé phải lớn hơn 0";
-                    }
-                    return null;
-                  },
-                ),
-              ),
-
-              // Giá vé
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: TextFormField(
-                  controller: priceCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(
-                      RegExp(r'^\d+(\.\d{0,2})?$'),
-                    ),
-                  ],
-                  decoration: InputDecoration(
-                    labelText: "Giá vé (đ)",
-                    border: InputBorder.none,
-                    enabledBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(
-                        color: Color(0xFFDDDDDD),
-                        width: 1,
-                      ),
-                    ),
-                    focusedBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: Colors.blue, width: 1),
-                    ),
-                  ),
-                  validator: (v) {
-                    if (v == null || v.isEmpty) {
-                      return "Không được bỏ trống";
-                    }
-                    if (double.tryParse(v) == null) {
-                      return "Vui lòng nhập giá hợp lệ";
-                    }
-                    if (double.parse(v) < 0) {
-                      return "Giá vé không được âm";
-                    }
-                    return null;
-                  },
-                ),
-              ),
-
-              // Mở đăng ký
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                "Mở đăng ký",
-                                style: TextStyle(fontWeight: FontWeight.w500),
+                      const Text(
+                        "Thông tin chi tiết",
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Tiêu đề sự kiện
+                      TextFormField(
+                        controller: titleCtrl,
+                        decoration: inputStyle("Tiêu đề sự kiện *", Icons.title_rounded),
+                        style: const TextStyle(color: textPrimary, fontSize: 15),
+                        validator: (v) =>
+                            v == null || v.isEmpty ? "Vui lòng nhập tiêu đề" : null,
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Mô tả
+                      TextFormField(
+                        controller: descCtrl,
+                        decoration: inputStyle("Mô tả sự kiện", Icons.description_rounded),
+                        maxLines: 4,
+                        style: const TextStyle(color: textPrimary, fontSize: 15),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Địa điểm
+                      TextFormField(
+                        controller: locationCtrl,
+                        decoration: inputStyle("Địa điểm", Icons.location_on_rounded),
+                        style: const TextStyle(color: textPrimary, fontSize: 15),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Số lượng vé tối đa
+                      TextFormField(
+                        controller: maxTicketsCtrl,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                        decoration: inputStyle("Số lượng vé tối đa *", Icons.confirmation_number_rounded),
+                        style: const TextStyle(color: textPrimary, fontSize: 15),
+                        validator: (v) {
+                          if (v == null || v.isEmpty) {
+                            return "Vui lòng nhập số lượng vé";
+                          }
+                          if (int.tryParse(v) == null) {
+                            return "Vui lòng nhập số nguyên dương";
+                          }
+                          if (int.parse(v) <= 0) {
+                            return "Số vé phải lớn hơn 0";
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Giá vé
+                      TextFormField(
+                        controller: priceCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(RegExp(r'^\d+(\.\d{0,2})?$')),
+                        ],
+                        decoration: inputStyle("Giá vé (đ) *", Icons.local_offer_rounded),
+                        style: const TextStyle(color: textPrimary, fontSize: 15),
+                        validator: (v) {
+                          if (v == null || v.isEmpty) {
+                            return "Vui lòng nhập giá vé";
+                          }
+                          if (double.tryParse(v) == null) {
+                            return "Vui lòng nhập giá hợp lệ";
+                          }
+                          if (double.parse(v) < 0) {
+                            return "Giá vé không được âm";
+                          }
+                          return null;
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // Settings Container
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: borderSlate),
+                    boxShadow: [
+                      BoxShadow(
+                        color: textPrimary.withValues(alpha: 0.03),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        "Cấu hình & Thời gian",
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Mở đăng ký switch
+                      SwitchListTile.adaptive(
+                        title: const Text(
+                          "Mở đăng ký",
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 15,
+                            color: textPrimary,
+                          ),
+                        ),
+                        subtitle: const Text(
+                          "Cho phép người dùng đặt vé tham dự sự kiện này",
+                          style: TextStyle(fontSize: 12, color: textSecondary),
+                        ),
+                        value: isRegistrationOpen,
+                        onChanged: (val) {
+                          setState(() => isRegistrationOpen = val);
+                        },
+                        activeColor: Colors.white,
+                        activeTrackColor: primaryAmethyst,
+                        inactiveThumbColor: Colors.white,
+                        inactiveTrackColor: borderSlate,
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                      const Divider(color: borderSlate, height: 24),
+
+                      // Trạng thái dropdown
+                      DropdownButtonFormField<String>(
+                        value: eventStatus,
+                        decoration: inputStyle("Trạng thái", Icons.info_outline_rounded),
+                        style: const TextStyle(color: textPrimary, fontSize: 15),
+                        items: statuses
+                            .map(
+                              (status) => DropdownMenuItem(
+                                value: status,
+                                child: Text(status, style: const TextStyle(color: textPrimary)),
                               ),
-                              Text(
-                                "Cho phép người dùng đăng ký về",
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey,
+                            )
+                            .toList(),
+                        onChanged: (val) {
+                          if (val != null) {
+                            setState(() => eventStatus = val);
+                          }
+                        },
+                      ),
+                      const Divider(color: borderSlate, height: 24),
+
+                      // Ngày bắt đầu
+                      GestureDetector(
+                        onTap: () => pickDateTime(true),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: borderSlate),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Ngày bắt đầu',
+                                    style: TextStyle(fontSize: 11, color: textSecondary),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    startTime == null
+                                        ? "Chọn ngày bắt đầu"
+                                        : formatter.format(startTime!),
+                                    style: TextStyle(
+                                      color: startTime == null ? textSecondary : textPrimary,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const Icon(Icons.calendar_month_rounded, color: primaryAmethyst),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Ngày kết thúc
+                      GestureDetector(
+                        onTap: () => pickDateTime(false),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: borderSlate),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Ngày kết thúc',
+                                    style: TextStyle(fontSize: 11, color: textSecondary),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    endTime == null
+                                        ? "Chọn ngày kết thúc"
+                                        : formatter.format(endTime!),
+                                    style: TextStyle(
+                                      color: endTime == null ? textSecondary : textPrimary,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const Icon(Icons.calendar_month_rounded, color: primaryAmethyst),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      // Duration info box
+                      if (startTime != null && endTime != null) ...[
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: primaryAmethyst.withValues(alpha: 0.05),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: primaryAmethyst.withValues(alpha: 0.15)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.timer_outlined, color: primaryAmethyst, size: 20),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Thời lượng sự kiện: ${endTime!.difference(startTime!).inHours}h ${endTime!.difference(startTime!).inMinutes % 60}m',
+                                  style: const TextStyle(
+                                    color: primaryAmethyst,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
-                          Checkbox(
-                            value: isRegistrationOpen,
-                            onChanged: (val) {
-                              setState(() => isRegistrationOpen = val ?? false);
-                            },
-                            activeColor: Colors.blue,
-                          ),
-                        ],
-                      ),
-                      const Divider(height: 1, color: Color(0xFFDDDDDD)),
+                        ),
+                      ]
                     ],
                   ),
                 ),
-              ),
+                const SizedBox(height: 24),
 
-              // Trạng thái
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      "Trạng thái",
-                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                // Button submit
+                Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    gradient: LinearGradient(
+                      colors: isLoading
+                          ? [borderSlate, borderSlate]
+                          : [primaryAmethyst, secondaryViolet],
                     ),
-                    DropdownButtonFormField<String>(
-                      initialValue: eventStatus,
-                      decoration: InputDecoration(
-                        border: InputBorder.none,
-                        enabledBorder: const UnderlineInputBorder(
-                          borderSide: BorderSide(
-                            color: Color(0xFFDDDDDD),
-                            width: 1,
-                          ),
+                    boxShadow: [
+                      if (!isLoading)
+                        BoxShadow(
+                          color: primaryAmethyst.withValues(alpha: 0.25),
+                          blurRadius: 12,
+                          offset: const Offset(0, 6),
                         ),
-                        focusedBorder: const UnderlineInputBorder(
-                          borderSide: BorderSide(color: Colors.blue, width: 1),
-                        ),
+                    ],
+                  ),
+                  child: ElevatedButton(
+                    onPressed: isLoading ? null : handleCreate,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      items: statuses
-                          .map(
-                            (status) => DropdownMenuItem(
-                              value: status,
-                              child: Text(status),
+                    ),
+                    child: isLoading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2.5,
                             ),
                           )
-                          .toList(),
-                      onChanged: (val) {
-                        if (val != null) {
-                          setState(() => eventStatus = val);
-                        }
-                      },
-                    ),
-                    const Divider(height: 1, color: Color(0xFFDDDDDD)),
-                  ],
-                ),
-              ),
-
-              // Số vé đã đăng ký
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text("Số vé đã đăng ký"),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.grey[200],
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          registeredTickets.toString(),
-                          style: const TextStyle(fontWeight: FontWeight.w500),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // Ngày bắt đầu
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: GestureDetector(
-                  onTap: () => pickDateTime(true),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    decoration: const BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(color: Color(0xFFDDDDDD), width: 1),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Ngày bắt đầu',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                startTime == null
-                                    ? "Chọn ngày bắt đầu"
-                                    : formatter.format(startTime!),
-                                style: TextStyle(
-                                  color: startTime == null
-                                      ? Colors.grey
-                                      : Colors.black,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Icon(
-                          Icons.calendar_today,
-                          size: 20,
-                          color: Colors.grey,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-
-              // Duration / Status
-              if (startTime != null && endTime != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.blue.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: Colors.blue.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.info, color: Colors.blue, size: 20),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'Khoảng thời gian: ${endTime!.difference(startTime!).inHours}h ${endTime!.difference(startTime!).inMinutes % 60}m',
-                            style: const TextStyle(
-                              color: Colors.blue,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
+                        : const Text(
+                            "Tạo sự kiện",
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                              letterSpacing: 0.5,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
                   ),
                 ),
-
-              // Ngày kết thúc
-              Padding(
-                padding: const EdgeInsets.only(bottom: 24),
-                child: GestureDetector(
-                  onTap: () => pickDateTime(false),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    decoration: const BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(color: Color(0xFFDDDDDD), width: 1),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Ngày kết thúc',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                endTime == null
-                                    ? "Chọn ngày kết thúc"
-                                    : formatter.format(endTime!),
-                                style: TextStyle(
-                                  color: endTime == null
-                                      ? Colors.grey
-                                      : Colors.black,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Icon(
-                          Icons.calendar_today,
-                          size: 20,
-                          color: Colors.grey,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-
-              // Nút tạo sự kiện
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: ElevatedButton(
-                  onPressed: isLoading ? null : handleCreate,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blue,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  child: isLoading
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2,
-                          ),
-                        )
-                      : const Text(
-                          "Tạo sự kiện",
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                ),
-              ),
-            ],
+                const SizedBox(height: 20),
+              ],
+            ),
           ),
         ),
       ),

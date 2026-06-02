@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import '../../../data/services/admin_service.dart';
@@ -343,10 +343,10 @@ class _UserManagementScreenState extends State<UserManagementScreen>
                       }
                     },
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.deepPurple,
+                backgroundColor: const Color(0xFF7C3AED),
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
               child: isCreating
@@ -406,38 +406,73 @@ class _UserManagementScreenState extends State<UserManagementScreen>
 
   @override
   Widget build(BuildContext context) {
+    const primaryAmethyst = Color(0xFF7C3AED);
+    const secondaryViolet = Color(0xFFC084FC);
+    const textPrimary = Color(0xFF0F172A);
+    const borderSlate = Color(0xFFE2E8F0);
+
     return Scaffold(
-      backgroundColor: Colors.grey[50],
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _showCreateUserDialog,
-        backgroundColor: Colors.deepPurple,
-        icon: const Icon(Icons.person_add, color: Colors.white),
-        label: const Text(
-          'Thêm người dùng',
-          style: TextStyle(color: Colors.white),
+      backgroundColor: const Color(0xFFF8FAFC),
+      floatingActionButton: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(30),
+          gradient: const LinearGradient(
+            colors: [primaryAmethyst, secondaryViolet],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: primaryAmethyst.withValues(alpha: 0.35),
+              blurRadius: 12,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: FloatingActionButton.extended(
+          onPressed: _showCreateUserDialog,
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          highlightElevation: 0,
+          icon: const Icon(Icons.person_add_rounded, color: Colors.white),
+          label: const Text(
+            'Thêm thành viên',
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 0.2),
+          ),
         ),
       ),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black87),
+          icon: const Icon(Icons.arrow_back_ios_new, color: textPrimary, size: 18),
           onPressed: () => Get.back(),
         ),
         title: const Text(
-          'Quản lý người dùng',
+          'Quản lý thành viên',
           style: TextStyle(
-            color: Colors.black87,
+            color: textPrimary,
             fontWeight: FontWeight.bold,
-            fontSize: 20,
+            fontSize: 18,
           ),
         ),
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: Colors.deepPurple,
-          unselectedLabelColor: Colors.grey,
-          indicatorColor: Colors.deepPurple,
-          tabs: _tabLabels.map((t) => Tab(text: t)).toList(),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(48),
+          child: Column(
+            children: [
+              TabBar(
+                controller: _tabController,
+                labelColor: primaryAmethyst,
+                unselectedLabelColor: const Color(0xFF64748B),
+                indicatorColor: primaryAmethyst,
+                indicatorWeight: 3,
+                labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
+                tabs: _tabLabels.map((t) => Tab(text: t)).toList(),
+              ),
+              Container(color: borderSlate, height: 1),
+            ],
+          ),
         ),
       ),
       body: _buildBody(),
@@ -446,7 +481,7 @@ class _UserManagementScreenState extends State<UserManagementScreen>
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: CircularProgressIndicator(color: Color(0xFF7C3AED)));
     }
     if (_errorMessage != null) {
       return _buildErrorState();
@@ -466,6 +501,7 @@ class _UserManagementScreenState extends State<UserManagementScreen>
         Expanded(
           child: RefreshIndicator(
             onRefresh: _fetchUsers,
+            color: const Color(0xFF7C3AED),
             child: _filteredUsers.isEmpty
                 ? _buildEmptyState()
                 : ListView.builder(
@@ -487,14 +523,14 @@ class _UserManagementScreenState extends State<UserManagementScreen>
   Widget _buildStatusFilterChips() {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Row(
         children: [
-          _statusChip('all', 'Tất cả', Icons.people_outline),
+          _statusChip('all', 'Tất cả', Icons.group_outlined),
           const SizedBox(width: 8),
-          _statusChip('active', 'Hoạt động', Icons.check_circle_outline),
+          _statusChip('active', 'Đang hoạt động', Icons.check_circle_outline_rounded),
           const SizedBox(width: 8),
-          _statusChip('locked', 'Đã khóa', Icons.lock_outline),
+          _statusChip('locked', 'Đã khóa', Icons.lock_outline_rounded),
         ],
       ),
     );
@@ -502,6 +538,7 @@ class _UserManagementScreenState extends State<UserManagementScreen>
 
   Widget _statusChip(String value, String label, IconData icon) {
     final isSelected = _statusFilter == value;
+    const primaryAmethyst = Color(0xFF7C3AED);
     return FilterChip(
       selected: isSelected,
       showCheckmark: false,
@@ -511,24 +548,26 @@ class _UserManagementScreenState extends State<UserManagementScreen>
           Icon(
             icon,
             size: 14,
-            color: isSelected ? Colors.white : Colors.grey[600],
+            color: isSelected ? Colors.white : const Color(0xFF64748B),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 6),
           Text(
             label,
             style: TextStyle(
               fontSize: 12,
-              color: isSelected ? Colors.white : Colors.grey[700],
+              fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+              color: isSelected ? Colors.white : const Color(0xFF0F172A),
             ),
           ),
         ],
       ),
-      selectedColor: Colors.deepPurple,
+      selectedColor: primaryAmethyst,
       backgroundColor: Colors.white,
       side: BorderSide(
-        color: isSelected ? Colors.deepPurple : Colors.grey.shade300,
+        color: isSelected ? primaryAmethyst : const Color(0xFFE2E8F0),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       onSelected: (_) {
         setState(() => _statusFilter = value);
         _applyFilter();
@@ -537,46 +576,48 @@ class _UserManagementScreenState extends State<UserManagementScreen>
   }
 
   Widget _buildLoadMoreButton(int remaining) {
+    const primaryAmethyst = Color(0xFF7C3AED);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      padding: const EdgeInsets.fromLTRB(0, 8, 0, 0),
       child: OutlinedButton.icon(
         onPressed: () => setState(() => _currentPage++),
-        icon: const Icon(Icons.expand_more, size: 18),
-        label: Text('Tải thêm ($remaining người dùng còn lại)'),
+        icon: const Icon(Icons.expand_more_rounded, size: 18),
+        label: Text('Tải thêm ($remaining thành viên nữa)'),
         style: OutlinedButton.styleFrom(
-          foregroundColor: Colors.deepPurple,
-          side: BorderSide(color: Colors.deepPurple.shade200),
-          minimumSize: const Size(double.infinity, 42),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          foregroundColor: primaryAmethyst,
+          side: const BorderSide(color: Color(0xFFDDD6FE)),
+          minimumSize: const Size(double.infinity, 44),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),
     );
   }
 
   Widget _buildErrorState() {
+    const primaryAmethyst = Color(0xFF7C3AED);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.error_outline, size: 64, color: Colors.red.shade300),
+            Icon(Icons.error_outline_rounded, size: 64, color: Colors.red.shade300),
             const SizedBox(height: 16),
             Text(
               _errorMessage!,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 15, color: Colors.grey[700]),
+              style: const TextStyle(fontSize: 15, color: Color(0xFF475569)),
             ),
             const SizedBox(height: 24),
             ElevatedButton.icon(
               onPressed: _fetchUsers,
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(Icons.refresh_rounded),
               label: const Text('Thử lại'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.deepPurple,
+                backgroundColor: primaryAmethyst,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
             ),
@@ -589,17 +630,17 @@ class _UserManagementScreenState extends State<UserManagementScreen>
   Widget _buildEmptyState() {
     return ListView(
       children: [
-        const SizedBox(height: 60),
+        const SizedBox(height: 80),
         Center(
           child: Column(
             children: [
-              Icon(Icons.people_outline, size: 64, color: Colors.grey[400]),
+              Icon(Icons.people_outline_rounded, size: 64, color: Colors.grey[400]),
               const SizedBox(height: 16),
               Text(
                 _searchController.text.isNotEmpty
-                    ? 'Không tìm thấy người dùng phù hợp.'
-                    : 'Không có người dùng nào.',
-                style: TextStyle(fontSize: 15, color: Colors.grey[600]),
+                    ? 'Không tìm thấy kết quả.'
+                    : 'Không có thành viên nào.',
+                style: const TextStyle(fontSize: 15, color: Color(0xFF64748B)),
               ),
             ],
           ),
@@ -610,24 +651,30 @@ class _UserManagementScreenState extends State<UserManagementScreen>
 
   Widget _buildSearchBar() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
       child: TextField(
         controller: _searchController,
+        style: const TextStyle(fontSize: 14, color: Color(0xFF0F172A)),
         decoration: InputDecoration(
           hintText: 'Tìm theo tên hoặc email…',
-          prefixIcon: Icon(Icons.search, color: Colors.grey[600]),
+          hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
+          prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF64748B), size: 22),
           suffixIcon: _searchController.text.isNotEmpty
               ? IconButton(
-                  icon: const Icon(Icons.clear, size: 20),
+                  icon: const Icon(Icons.clear_rounded, size: 20, color: Color(0xFF64748B)),
                   onPressed: () => _searchController.clear(),
                 )
               : null,
           filled: true,
           fillColor: Colors.white,
-          contentPadding: const EdgeInsets.symmetric(vertical: 13),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(30),
-            borderSide: BorderSide.none,
+          contentPadding: const EdgeInsets.symmetric(vertical: 12),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Color(0xFF7C3AED), width: 2),
           ),
         ),
       ),
@@ -641,28 +688,28 @@ class _UserManagementScreenState extends State<UserManagementScreen>
       child: Row(
         children: [
           Text(
-            '${_filteredUsers.length} người dùng',
-            style: TextStyle(
+            '${_filteredUsers.length} thành viên',
+            style: const TextStyle(
               fontSize: 13,
-              fontWeight: FontWeight.w500,
-              color: Colors.grey[700],
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF475569),
             ),
           ),
           if (lockedCount > 0) ...[
             const SizedBox(width: 8),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
                 color: Colors.red.shade50,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.red.shade200),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.red.shade100),
               ),
               child: Text(
                 '$lockedCount bị khóa',
                 style: TextStyle(
-                  fontSize: 11,
-                  color: Colors.red.shade600,
-                  fontWeight: FontWeight.w500,
+                  fontSize: 10,
+                  color: Colors.red.shade700,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
             ),
@@ -675,19 +722,33 @@ class _UserManagementScreenState extends State<UserManagementScreen>
   Widget _buildUserCard(UserModel user) {
     final isProcessing = _processingIds.contains(user.userId);
     final isSelf = _isSelf(user);
-    return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    const borderSlate = Color(0xFFE2E8F0);
+    const textPrimary = Color(0xFF0F172A);
+    const primaryAmethyst = Color(0xFF7C3AED);
+
+    return Container(
       margin: const EdgeInsets.symmetric(vertical: 6),
-      elevation: 2,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderSlate),
+        boxShadow: [
+          BoxShadow(
+            color: textPrimary.withValues(alpha: 0.02),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 _buildAvatar(user),
-                const SizedBox(width: 12),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -698,8 +759,9 @@ class _UserManagementScreenState extends State<UserManagementScreen>
                             child: Text(
                               user.userName,
                               style: const TextStyle(
-                                fontSize: 15,
+                                fontSize: 16,
                                 fontWeight: FontWeight.bold,
+                                color: textPrimary,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -712,25 +774,25 @@ class _UserManagementScreenState extends State<UserManagementScreen>
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.deepPurple.shade50,
+                                color: const Color(0xFFF5F3FF),
                                 borderRadius: BorderRadius.circular(6),
                               ),
-                              child: Text(
+                              child: const Text(
                                 'Bạn',
                                 style: TextStyle(
                                   fontSize: 10,
-                                  color: Colors.deepPurple.shade700,
-                                  fontWeight: FontWeight.w600,
+                                  color: primaryAmethyst,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
                             ),
                           ],
                         ],
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 3),
                       Text(
                         user.email,
-                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                        style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
@@ -739,20 +801,20 @@ class _UserManagementScreenState extends State<UserManagementScreen>
                 _buildRoleBadge(user.role),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 14),
             Row(
               children: [
                 Expanded(
                   child: _buildInfoChip(
-                    icon: Icons.calendar_today,
+                    icon: Icons.calendar_today_rounded,
                     label: 'Đăng ký',
                     value: _fmtDate(user.createdDate),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 12),
                 Expanded(
                   child: _buildInfoChip(
-                    icon: Icons.access_time,
+                    icon: Icons.access_time_filled_rounded,
                     label: 'Lần cuối',
                     value: user.lastLoginDate != null
                         ? _fmtDate(user.lastLoginDate!)
@@ -761,25 +823,25 @@ class _UserManagementScreenState extends State<UserManagementScreen>
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 14),
             Row(
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => _navigateToDetail(user),
-                    icon: const Icon(Icons.person_outline, size: 16),
+                    icon: const Icon(Icons.info_outline_rounded, size: 16),
                     label: const Text('Chi tiết'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.deepPurple,
-                      side: BorderSide(color: Colors.deepPurple.shade200),
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      foregroundColor: primaryAmethyst,
+                      side: const BorderSide(color: Color(0xFFDDD6FE)),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 12),
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: (isProcessing || isSelf)
@@ -796,21 +858,22 @@ class _UserManagementScreenState extends State<UserManagementScreen>
                           )
                         : Icon(
                             user.isLocked
-                                ? Icons.lock_open_outlined
-                                : Icons.lock_outline,
+                                ? Icons.lock_open_rounded
+                                : Icons.lock_rounded,
                             size: 16,
                           ),
                     label: Text(user.isLocked ? 'Mở khóa' : 'Khóa'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: user.isLocked
-                          ? Colors.green.shade500
-                          : Colors.red.shade400,
+                          ? Colors.green.shade600
+                          : Colors.red.shade500,
                       foregroundColor: Colors.white,
-                      disabledBackgroundColor: Colors.grey.shade200,
+                      disabledBackgroundColor: Colors.grey.shade100,
                       disabledForegroundColor: Colors.grey.shade400,
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      elevation: 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                     ),
                   ),
@@ -824,17 +887,18 @@ class _UserManagementScreenState extends State<UserManagementScreen>
   }
 
   Widget _buildAvatar(UserModel user) {
+    const primaryAmethyst = Color(0xFF7C3AED);
     return Stack(
       children: [
         CircleAvatar(
           radius: 24,
-          backgroundColor: Colors.deepPurple.shade100,
+          backgroundColor: const Color(0xFFF5F3FF),
           child: Text(
             user.userName.isNotEmpty ? user.userName[0].toUpperCase() : 'U',
             style: const TextStyle(
-              fontSize: 20,
+              fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: Colors.deepPurple,
+              color: primaryAmethyst,
             ),
           ),
         ),
@@ -843,12 +907,12 @@ class _UserManagementScreenState extends State<UserManagementScreen>
             right: 0,
             bottom: 0,
             child: Container(
-              padding: const EdgeInsets.all(2),
+              padding: const EdgeInsets.all(3),
               decoration: const BoxDecoration(
                 color: Colors.white,
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.lock, size: 11, color: Colors.red.shade600),
+              child: Icon(Icons.lock_rounded, size: 10, color: Colors.red.shade600),
             ),
           ),
       ],
@@ -860,15 +924,18 @@ class _UserManagementScreenState extends State<UserManagementScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: isOrganizer ? Colors.orange.shade100 : Colors.blue.shade100,
+        color: isOrganizer ? const Color(0xFFFFF7ED) : const Color(0xFFEFF6FF),
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isOrganizer ? const Color(0xFFFFEDD5) : const Color(0xFFDBEAFE),
+        ),
       ),
       child: Text(
         role,
         style: TextStyle(
           fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: isOrganizer ? Colors.orange.shade700 : Colors.blue.shade700,
+          fontWeight: FontWeight.bold,
+          color: isOrganizer ? const Color(0xFFEA580C) : const Color(0xFF2563EB),
         ),
       ),
     );
@@ -880,28 +947,29 @@ class _UserManagementScreenState extends State<UserManagementScreen>
     required String value,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.grey[100],
-        borderRadius: BorderRadius.circular(8),
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFF1F5F9)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, size: 11, color: Colors.grey[500]),
+              Icon(icon, size: 12, color: const Color(0xFF64748B)),
               const SizedBox(width: 4),
               Text(
                 label,
-                style: TextStyle(fontSize: 10, color: Colors.grey[500]),
+                style: const TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
               ),
             ],
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 3),
           Text(
             value,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
