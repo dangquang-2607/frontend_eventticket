@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-import '../../../data/services/favorite_service.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../data/models/event_model.dart';
+import '../../../data/controllers/favorite_controller.dart';
 import '../../events/screens/event_detail_screen.dart';
 
 class FavoriteEventsScreen extends StatefulWidget {
@@ -13,31 +14,12 @@ class FavoriteEventsScreen extends StatefulWidget {
 }
 
 class _FavoriteEventsScreenState extends State<FavoriteEventsScreen> {
-  List<Event> favorites = [];
-  bool isLoading = true;
-
-  // Royal Amethyst Light & Slate Colors
-  static const Color bgColor = Color(0xFFF8FAFC);
-  static const Color cardColor = Colors.white;
-  static const Color primaryAmethyst = Color(0xFF7C3AED);
-  static const Color textPrimary = Color(0xFF0F172A);
-  static const Color textSecondary = Color(0xFF475569);
-  static const Color borderColor = Color(0xFFE2E8F0);
+  late FavoriteController favoriteController;
 
   @override
   void initState() {
     super.initState();
-    _loadFavorites();
-  }
-
-  Future<void> _loadFavorites() async {
-    setState(() => isLoading = true);
-    final list = await FavoriteService.getFavorites();
-    if (!mounted) return;
-    setState(() {
-      favorites = list;
-      isLoading = false;
-    });
+    favoriteController = Get.find<FavoriteController>();
   }
 
   String _formatViDate(DateTime dt) {
@@ -57,41 +39,51 @@ class _FavoriteEventsScreenState extends State<FavoriteEventsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: bgColor,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text(
           "Sự kiện yêu thích",
-          style: TextStyle(color: textPrimary, fontWeight: FontWeight.bold, fontSize: 18),
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+          ),
         ),
         centerTitle: true,
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: textPrimary),
-          onPressed: () => Get.back(),
-        ),
       ),
-      body: RefreshIndicator(
-        onRefresh: _loadFavorites,
-        color: primaryAmethyst,
-        child: isLoading
-            ? const Center(child: CircularProgressIndicator(color: primaryAmethyst))
-            : favorites.isEmpty
-                ? _buildEmptyState()
-                : GridView.builder(
-                    padding: const EdgeInsets.all(16),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                      childAspectRatio: 0.61,
-                    ),
-                    itemCount: favorites.length,
-                    itemBuilder: (context, index) {
-                      return _buildFavoriteCard(favorites[index]);
-                    },
-                  ),
-      ),
+      body: Obx(() {
+        if (favoriteController.isLoading.value) {
+          return const Center(
+            child: CircularProgressIndicator(color: AppColors.primary),
+          );
+        }
+
+        if (favoriteController.favoriteEvents.isEmpty) {
+          return _buildEmptyState();
+        }
+
+        return RefreshIndicator(
+          onRefresh: () => favoriteController.loadFavorites(),
+          color: AppColors.primary,
+          child: GridView.builder(
+            padding: const EdgeInsets.all(16),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: 0.61,
+            ),
+            itemCount: favoriteController.favoriteEvents.length,
+            itemBuilder: (context, index) {
+              return _buildFavoriteCard(
+                favoriteController.favoriteEvents[index],
+              );
+            },
+          ),
+        );
+      }),
     );
   }
 
@@ -107,13 +99,13 @@ class _FavoriteEventsScreenState extends State<FavoriteEventsScreen> {
               Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: primaryAmethyst.withValues(alpha: 0.1),
+                  color: AppColors.primary.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.favorite_border_rounded,
                   size: 64,
-                  color: primaryAmethyst,
+                  color: AppColors.primary,
                 ),
               ),
               const SizedBox(height: 20),
@@ -122,16 +114,13 @@ class _FavoriteEventsScreenState extends State<FavoriteEventsScreen> {
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: textPrimary,
+                  color: AppColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
               const Text(
                 "Nhấn nút tim ở trang chủ để lưu lại nhé!",
-                style: TextStyle(
-                  fontSize: 14,
-                  color: textSecondary,
-                ),
+                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -150,12 +139,12 @@ class _FavoriteEventsScreenState extends State<FavoriteEventsScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: cardColor,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderColor, width: 1.2),
+        border: Border.all(color: AppColors.border, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+            color: AppColors.shadowDark.withValues(alpha: 0.03),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -164,8 +153,10 @@ class _FavoriteEventsScreenState extends State<FavoriteEventsScreen> {
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
         onTap: () async {
-          await Get.to(() => EventDetailScreen(eventId: event.id!, userRole: "User"));
-          _loadFavorites(); // Refresh list when returning
+          await Get.to(
+            () => EventDetailScreen(eventId: event.id!, userRole: "User"),
+          );
+          favoriteController.loadFavorites(); // Refresh list when returning
         },
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -177,7 +168,9 @@ class _FavoriteEventsScreenState extends State<FavoriteEventsScreen> {
                 fit: StackFit.expand,
                 children: [
                   ClipRRect(
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(20),
+                    ),
                     child: Image.asset(
                       "assets/images/events/event.png",
                       fit: BoxFit.cover,
@@ -188,17 +181,15 @@ class _FavoriteEventsScreenState extends State<FavoriteEventsScreen> {
                     right: 8,
                     child: GestureDetector(
                       onTap: () async {
-                        final success = await FavoriteService.removeFavorite(event.id!);
-                        if (success) {
-                          Get.snackbar(
-                            "Yêu thích",
-                            "Đã bỏ yêu thích sự kiện: ${event.title}",
-                            backgroundColor: primaryAmethyst,
-                            colorText: Colors.white,
-                            duration: const Duration(seconds: 2),
-                          );
-                          _loadFavorites();
-                        }
+                        await favoriteController.removeFavorite(event.id!);
+                        Get.snackbar(
+                          "Thành công",
+                          "Đã bỏ yêu thích: ${event.title}",
+                          backgroundColor: AppColors.primary,
+                          colorText: Colors.white,
+                          snackPosition: SnackPosition.BOTTOM,
+                          duration: const Duration(seconds: 2),
+                        );
                       },
                       child: Container(
                         padding: const EdgeInsets.all(6),
@@ -228,15 +219,21 @@ class _FavoriteEventsScreenState extends State<FavoriteEventsScreen> {
             Expanded(
               flex: 15,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 8.0),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10.0,
+                  vertical: 8.0,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFF7ED),
+                        color: AppColors.warningBg,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
@@ -244,7 +241,7 @@ class _FavoriteEventsScreenState extends State<FavoriteEventsScreen> {
                         style: const TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFFEA580C),
+                          color: AppColors.warning,
                         ),
                       ),
                     ),
@@ -254,7 +251,7 @@ class _FavoriteEventsScreenState extends State<FavoriteEventsScreen> {
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
-                        color: textPrimary,
+                        color: AppColors.textPrimary,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -265,12 +262,19 @@ class _FavoriteEventsScreenState extends State<FavoriteEventsScreen> {
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.calendar_today_outlined, size: 11, color: textSecondary),
+                            const Icon(
+                              Icons.calendar_today_outlined,
+                              size: 11,
+                              color: AppColors.textSecondary,
+                            ),
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(
                                 dateStr,
-                                style: const TextStyle(fontSize: 10, color: textSecondary),
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  color: AppColors.textSecondary,
+                                ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -280,12 +284,19 @@ class _FavoriteEventsScreenState extends State<FavoriteEventsScreen> {
                         const SizedBox(height: 3),
                         Row(
                           children: [
-                            const Icon(Icons.location_on_outlined, size: 11, color: textSecondary),
+                            const Icon(
+                              Icons.location_on_outlined,
+                              size: 11,
+                              color: AppColors.textSecondary,
+                            ),
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(
                                 event.location,
-                                style: const TextStyle(fontSize: 10, color: textSecondary),
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  color: AppColors.textSecondary,
+                                ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -302,25 +313,43 @@ class _FavoriteEventsScreenState extends State<FavoriteEventsScreen> {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text("Chỉ từ", style: TextStyle(fontSize: 9, color: textSecondary)),
+                              const Text(
+                                "Chỉ từ",
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
                               Text(
                                 formattedPrice,
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: textPrimary),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.textPrimary,
+                                ),
                               ),
                             ],
                           )
                         else
                           Text(
                             "Miễn phí",
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.green.shade600),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.green.shade600,
+                            ),
                           ),
                         Container(
                           padding: const EdgeInsets.all(5),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF2563EB),
+                            color: AppColors.bookingBlueDark,
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Icon(Icons.confirmation_number_outlined, color: Colors.white, size: 13),
+                          child: const Icon(
+                            Icons.confirmation_number_outlined,
+                            color: Colors.white,
+                            size: 13,
+                          ),
                         ),
                       ],
                     ),

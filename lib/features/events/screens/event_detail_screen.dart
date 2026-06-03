@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:get_storage/get_storage.dart';
 import 'package:intl/intl.dart';
-import 'package:event_ticket_app/features/events/widgets/event_members_list.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../data/services/event_service.dart';
 import '../../../data/models/event_model.dart';
@@ -317,9 +316,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           // ── Tính trạng thái khóa dựa trên startTime hiện tại trong dialog ──
           // Recomputed mỗi khi setState() được gọi (vd: khi đổi ngày)
           final now = DateTime.now();
-          final bool lockByTime =
-              startTime != null &&
-              now.isAfter(startTime!);
+          final bool lockByTime = startTime != null && now.isAfter(startTime!);
           final bool lockByCapacity =
               _maxAttendees > 0 && _registeredCount >= _maxAttendees;
           final bool permanentlyLocked = lockByTime || lockByCapacity;
@@ -1118,10 +1115,6 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                         ),
 
                         const SizedBox(height: 24),
-
-                        // Members section
-                        EventMembersList(eventId: widget.eventId),
-                        const SizedBox(height: 20),
 
                         // User buttons
                         if (isUser)

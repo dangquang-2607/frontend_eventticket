@@ -3,10 +3,15 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'core/routes/app_routes.dart';
 import 'core/theme/app_theme.dart';
+import 'data/controllers/favorite_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await GetStorage.init();
+
+  // Khởi tạo FavoriteController - GetX
+  Get.put<FavoriteController>(FavoriteController(), permanent: true);
+
   runApp(const EventTicketApp());
 }
 
@@ -24,4 +29,3 @@ class EventTicketApp extends StatelessWidget {
     );
   }
 }
-

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../data/services/event_service.dart';
 import '../../../data/models/event_model.dart';
 import '../widgets/event_card.dart';
@@ -148,19 +149,19 @@ class _AllEventsScreenState extends State<AllEventsScreen> {
     final hasFilter = _activeFilter != null && !_activeFilter!.isEmpty;
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
         elevation: 0,
         scrolledUnderElevation: 1,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF1A1A2E)),
+          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textDark),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
           widget.title,
           style: const TextStyle(
-            color: Color(0xFF1A1A2E),
+            color: AppColors.textDark,
             fontWeight: FontWeight.bold,
             fontSize: 20,
           ),
@@ -286,12 +287,12 @@ class _FilterIconButton extends StatelessWidget {
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           color: hasActiveFilter
-              ? const Color(0xFF1A73E8).withValues(alpha: 0.10)
+              ? AppColors.bookingBlue.withValues(alpha: 0.10)
               : Colors.grey.shade100,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: hasActiveFilter
-                ? const Color(0xFF1A73E8).withValues(alpha: 0.40)
+                ? AppColors.bookingBlue.withValues(alpha: 0.40)
                 : Colors.transparent,
           ),
         ),
@@ -301,7 +302,7 @@ class _FilterIconButton extends StatelessWidget {
             Icon(
               Icons.filter_alt_rounded,
               color: hasActiveFilter
-                  ? const Color(0xFF1A73E8)
+                  ? AppColors.bookingBlue
                   : Colors.grey.shade600,
               size: 22,
             ),
@@ -358,18 +359,18 @@ class _ActiveFilterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: Colors.white,
+      color: AppColors.surface,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
         children: [
-          const Icon(Icons.tune_rounded, size: 15, color: Color(0xFF1A73E8)),
+          const Icon(Icons.tune_rounded, size: 15, color: AppColors.bookingBlue),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               _summary(),
               style: const TextStyle(
                 fontSize: 12.5,
-                color: Color(0xFF1A73E8),
+                color: AppColors.bookingBlue,
                 fontWeight: FontWeight.w500,
               ),
               maxLines: 1,
@@ -566,16 +567,16 @@ class _PageButton extends StatelessWidget {
       width: 36,
       height: 36,
       decoration: BoxDecoration(
-        color: isActive ? const Color(0xFF1A73E8) : Colors.white,
+        color: isActive ? AppColors.bookingBlue : Colors.white,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: isActive ? const Color(0xFF1A73E8) : Colors.grey.shade300,
+          color: isActive ? AppColors.bookingBlue : Colors.grey.shade300,
           width: 1.2,
         ),
         boxShadow: isActive
             ? [
                 BoxShadow(
-                  color: const Color(0xFF1A73E8).withValues(alpha: 0.25),
+                  color: AppColors.bookingBlue.withValues(alpha: 0.25),
                   blurRadius: 6,
                   offset: const Offset(0, 2),
                 ),

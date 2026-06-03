@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../data/models/event_model.dart';
 
 /// Card sự kiện 2 cột — dùng cho HomeScreen (featured) và AllEventsScreen
@@ -159,7 +160,7 @@ class _EventCardState extends State<EventCard>
                       style: const TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF1A1A2E),
+                        color: AppColors.textDark,
                         height: 1.35,
                       ),
                       maxLines: 2,
@@ -199,7 +200,7 @@ class _EventCardState extends State<EventCard>
                               : RichText(
                                   text: TextSpan(
                                     style: const TextStyle(
-                                      color: Color(0xFF1A1A2E),
+                                      color: AppColors.textDark,
                                     ),
                                     children: [
                                       TextSpan(
@@ -226,13 +227,11 @@ class _EventCardState extends State<EventCard>
                           child: Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF1A73E8),
+                              color: AppColors.bookingBlue,
                               borderRadius: BorderRadius.circular(10),
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(
-                                    0xFF1A73E8,
-                                  ).withValues(alpha: 0.30),
+                                  color: AppColors.bookingBlue.withValues(alpha: 0.30),
                                   blurRadius: 6,
                                   offset: const Offset(0, 2),
                                 ),

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:http/http.dart' as http;
@@ -21,7 +22,7 @@ class ApiClient {
   /// Kiểm tra token có hết hạn chưa
   static bool _isTokenExpired() {
     final expiryStr = _box.read("tokenExpiry") as String?;
-    if (expiryStr == null) return false; // Không có thông tin → coi như còn hạn
+    if (expiryStr == null) return false;
     try {
       final expiry = DateTime.parse(expiryStr);
       return DateTime.now().isAfter(expiry);
@@ -59,7 +60,6 @@ class ApiClient {
           401,
         );
       }
-      // withAuth = false (login/register) → parse message thực từ backend
     }
 
     if (response.statusCode == 403) {
@@ -71,7 +71,7 @@ class ApiClient {
       try {
         return jsonDecode(response.body);
       } catch (_) {
-        return response.body; // Trường hợp backend trả text thuần
+        return response.body;
       }
     }
 
@@ -81,10 +81,8 @@ class ApiClient {
       final errorData = jsonDecode(response.body);
       if (errorData is Map<String, dynamic>) {
         if (errorData.containsKey("message")) {
-          // Phổ biến: {"message": "..."}
           errorMessage = errorData["message"].toString();
         } else if (errorData.containsKey("errors")) {
-          // .NET validation errors: {"errors":{"Field":["msg"]}, "title":"..."}
           final errors = errorData["errors"];
           if (errors is Map) {
             final msgs = errors.values
@@ -138,7 +136,6 @@ class ApiClient {
     _box.remove("userName");
     _box.remove("tokenExpiry");
 
-    // Chỉ redirect nếu đang không ở màn Login
     if (Get.currentRoute != AppRoutes.login) {
       Get.offAllNamed(AppRoutes.login);
       Get.snackbar(
@@ -153,18 +150,21 @@ class ApiClient {
 
   /// HTTP GET
   static Future<dynamic> get(String endpoint, {bool withAuth = true}) async {
-    // Kiểm tra token trước khi gọi
     if (withAuth && _isTokenExpired()) {
       _handleUnauthorized();
       throw ApiException("Token hết hạn.", 401);
     }
 
     try {
+      debugPrint('[API] GET $endpoint');
       final url = Uri.parse(endpoint);
       final response = await http
           .get(url, headers: _buildHeaders(withAuth: withAuth))
           .timeout(_timeout);
+      debugPrint('[API] GET ${response.statusCode} $endpoint');
       return _handleResponse(response, withAuth: withAuth);
+    } on TimeoutException {
+      _handleError(TimeoutException('Timeout'));
     } catch (e) {
       _handleError(e);
     }
@@ -182,6 +182,7 @@ class ApiClient {
     }
 
     try {
+      debugPrint('[API] POST $endpoint');
       final url = Uri.parse(endpoint);
       final response = await http
           .post(
@@ -190,7 +191,35 @@ class ApiClient {
             body: body != null ? jsonEncode(body) : null,
           )
           .timeout(_timeout);
+      debugPrint('[API] POST ${response.statusCode} $endpoint');
       return _handleResponse(response, withAuth: withAuth);
+    } on TimeoutException {
+      _handleError(TimeoutException('Timeout'));
+    } catch (e) {
+      _handleError(e);
+    }
+  }
+
+  /// HTTP DELETE
+  static Future<dynamic> delete(
+    String endpoint, {
+    bool withAuth = true,
+  }) async {
+    if (withAuth && _isTokenExpired()) {
+      _handleUnauthorized();
+      throw ApiException("Token hết hạn.", 401);
+    }
+
+    try {
+      debugPrint('[API] DELETE $endpoint');
+      final url = Uri.parse(endpoint);
+      final response = await http
+          .delete(url, headers: _buildHeaders(withAuth: withAuth))
+          .timeout(_timeout);
+      debugPrint('[API] DELETE ${response.statusCode} $endpoint');
+      return _handleResponse(response, withAuth: withAuth);
+    } on TimeoutException {
+      _handleError(TimeoutException('Timeout'));
     } catch (e) {
       _handleError(e);
     }
@@ -208,6 +237,7 @@ class ApiClient {
     }
 
     try {
+      debugPrint('[API] PUT $endpoint');
       final url = Uri.parse(endpoint);
       final response = await http
           .put(
@@ -234,6 +264,7 @@ class ApiClient {
     }
 
     try {
+      debugPrint('[API] PATCH $endpoint');
       final url = Uri.parse(endpoint);
       final response = await http
           .patch(
@@ -241,24 +272,6 @@ class ApiClient {
             headers: _buildHeaders(withAuth: withAuth),
             body: body != null ? jsonEncode(body) : null,
           )
-          .timeout(_timeout);
-      return _handleResponse(response, withAuth: withAuth);
-    } catch (e) {
-      _handleError(e);
-    }
-  }
-
-  /// HTTP DELETE
-  static Future<dynamic> delete(String endpoint, {bool withAuth = true}) async {
-    if (withAuth && _isTokenExpired()) {
-      _handleUnauthorized();
-      throw ApiException("Token hết hạn.", 401);
-    }
-
-    try {
-      final url = Uri.parse(endpoint);
-      final response = await http
-          .delete(url, headers: _buildHeaders(withAuth: withAuth))
           .timeout(_timeout);
       return _handleResponse(response, withAuth: withAuth);
     } catch (e) {

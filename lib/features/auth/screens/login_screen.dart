@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:event_ticket_app/features/auth/screens/register_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../data/api/api_client.dart';
 import '../../../data/services/auth_service.dart';
@@ -134,11 +135,7 @@ class _LoginScreenState extends State<LoginScreen>
         children: [
           Container(
             decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xFF673AB7), Color(0xFF311B92)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              gradient: AppColors.primaryGradient,
             ),
           ),
           Positioned(
@@ -328,7 +325,7 @@ class _LoginScreenState extends State<LoginScreen>
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.white,
-          foregroundColor: const Color(0xFF311B92),
+          foregroundColor: AppColors.primaryDeepDark,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -342,7 +339,7 @@ class _LoginScreenState extends State<LoginScreen>
                 height: 24,
                 child: CircularProgressIndicator(
                   strokeWidth: 3,
-                  color: Color(0xFF311B92),
+                  color: AppColors.primaryDeepDark,
                 ),
               )
             : const Text(

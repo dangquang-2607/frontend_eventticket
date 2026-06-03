@@ -370,7 +370,7 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                         onChanged: (val) {
                           setState(() => isRegistrationOpen = val);
                         },
-                        activeColor: Colors.white,
+                        activeThumbColor: Colors.white,
                         activeTrackColor: primaryAmethyst,
                         inactiveThumbColor: Colors.white,
                         inactiveTrackColor: borderSlate,
@@ -380,7 +380,7 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
 
                       // Trạng thái dropdown
                       DropdownButtonFormField<String>(
-                        value: eventStatus,
+                        initialValue: eventStatus,
                         decoration: inputStyle("Trạng thái", Icons.info_outline_rounded),
                         style: const TextStyle(color: textPrimary, fontSize: 15),
                         items: statuses

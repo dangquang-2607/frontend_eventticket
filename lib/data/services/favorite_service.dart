@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import '../api/api_client.dart';
 import '../../core/constants/api_constants.dart';
 import '../models/event_model.dart';
@@ -11,7 +12,8 @@ class FavoriteService {
       final data = await ApiClient.get(_baseUrl);
       final List<dynamic> jsonList = data is List ? data : [];
       return jsonList.map((e) => Event.fromJson(e)).toList();
-    } catch (_) {
+    } catch (e) {
+      debugPrint('[FavoriteService] getFavorites() error: $e');
       return [];
     }
   }
@@ -22,7 +24,8 @@ class FavoriteService {
       final data = await ApiClient.get("$_baseUrl/ids");
       final List<dynamic> jsonList = data is List ? data : [];
       return List<int>.from(jsonList);
-    } catch (_) {
+    } catch (e) {
+      debugPrint('[FavoriteService] getFavoriteIds() error: $e');
       return [];
     }
   }
@@ -32,7 +35,8 @@ class FavoriteService {
     try {
       await ApiClient.post("$_baseUrl/$eventId");
       return true;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('[FavoriteService] addFavorite($eventId) error: $e');
       return false;
     }
   }
@@ -42,7 +46,8 @@ class FavoriteService {
     try {
       await ApiClient.delete("$_baseUrl/$eventId");
       return true;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('[FavoriteService] removeFavorite($eventId) error: $e');
       return false;
     }
   }

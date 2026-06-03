@@ -4,10 +4,10 @@ import 'package:event_ticket_app/data/services/profile_service.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:event_ticket_app/core/constants/app_colors.dart';
 import 'package:event_ticket_app/features/profile/screens/change_email_screen.dart';
 import 'my_tickets_screen.dart';
 import 'invoices_screen.dart';
-import 'favorite_events_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool showBackButton;
@@ -20,16 +20,6 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   Future<Map<String, dynamic>>? _futureProfile;
   final box = GetStorage();
-
-  // Royal Amethyst Light & Slate Color System
-  static const Color bgColor = Color(0xFFF8FAFC);
-  static const Color cardColor = Colors.white;
-  static const Color primaryAmethyst = Color(0xFF7C3AED);
-  static const Color primaryDark = Color(0xFF6D28D9);
-  static const Color accentTeal = Color(0xFF0D9488);
-  static const Color textPrimary = Color(0xFF0F172A);
-  static const Color textSecondary = Color(0xFF475569);
-  static const Color borderColor = Color(0xFFE2E8F0);
 
   @override
   void initState() {
@@ -55,12 +45,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     if (_futureProfile == null) {
       return const Scaffold(
-        backgroundColor: bgColor,
-        body: Center(child: CircularProgressIndicator(color: primaryAmethyst)),
+        backgroundColor: AppColors.background,
+        body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
       );
     }
     return Scaffold(
-      backgroundColor: bgColor,
+      backgroundColor: AppColors.background,
       body: SingleChildScrollView(
         child: Column(
           children: [
@@ -74,7 +64,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   width: double.infinity,
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [primaryAmethyst, primaryDark],
+                      colors: [AppColors.primary, AppColors.primaryDark],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -105,10 +95,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           border: Border.all(color: Colors.white, width: 3),
                           boxShadow: [
                             BoxShadow(
-                              color: primaryAmethyst.withValues(alpha: 0.25),
+                              color: AppColors.primary.withValues(alpha: 0.25),
                               blurRadius: 16,
                               spreadRadius: 2,
-                            )
+                            ),
                           ],
                         ),
                         child: const CircleAvatar(
@@ -124,7 +114,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       FutureBuilder<Map<String, dynamic>>(
                         future: _futureProfile,
                         builder: (context, snapshot) {
-                          if (snapshot.connectionState == ConnectionState.waiting) {
+                          if (snapshot.connectionState ==
+                              ConnectionState.waiting) {
                             return const SizedBox(
                               height: 60,
                               child: Center(
@@ -153,7 +144,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   style: const TextStyle(
                                     fontSize: 24,
                                     fontWeight: FontWeight.bold,
-                                    color: textPrimary,
+                                    color: AppColors.textPrimary,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
@@ -161,13 +152,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   user['email'] ?? 'Không có email',
                                   style: const TextStyle(
                                     fontSize: 15,
-                                    color: textSecondary,
+                                    color: AppColors.textSecondary,
                                   ),
                                 ),
                               ],
                             );
                           }
-                          return const Text("Không có dữ liệu", style: TextStyle(color: textSecondary));
+                          return const Text(
+                            "Không có dữ liệu",
+                            style: TextStyle(color: AppColors.textSecondary),
+                          );
                         },
                       ),
                     ],
@@ -184,15 +178,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 decoration: BoxDecoration(
-                  color: cardColor,
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: borderColor, width: 1),
+                  border: Border.all(color: AppColors.border, width: 1),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                      color: AppColors.shadowDark.withValues(alpha: 0.04),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
-                    )
+                    ),
                   ],
                 ),
                 child: Row(
@@ -216,12 +210,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                 decoration: BoxDecoration(
-                  color: cardColor,
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: borderColor, width: 1),
+                  border: Border.all(color: AppColors.border, width: 1),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+                      color: AppColors.shadowDark.withValues(alpha: 0.03),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
@@ -232,7 +226,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     _buildProfileMenuItem(
                       icon: Icons.person_outline_rounded,
                       title: "Chỉnh sửa hồ sơ",
-                      color: primaryAmethyst,
+                      color: AppColors.primary,
                       onTap: () {
                         Get.to(() => const ChangeEmailScreen());
                       },
@@ -241,7 +235,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     _buildProfileMenuItem(
                       icon: Icons.lock_open_rounded,
                       title: "Thay đổi mật khẩu",
-                      color: primaryDark,
+                      color: AppColors.primaryDark,
                       onTap: () {
                         Get.to(() => const ChangePasswordScreen());
                       },
@@ -250,7 +244,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     _buildProfileMenuItem(
                       icon: Icons.confirmation_number_outlined,
                       title: "Sự kiện của tôi",
-                      color: accentTeal,
+                      color: const Color(0xFF0D9488),
                       onTap: () {
                         Get.to(() => const MyTicketsScreen());
                       },
@@ -262,15 +256,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       color: Colors.amber.shade700,
                       onTap: () {
                         Get.to(() => const InvoicesScreen());
-                      },
-                    ),
-                    _buildDivider(),
-                    _buildProfileMenuItem(
-                      icon: Icons.favorite_border_rounded,
-                      title: "Sự kiện yêu thích",
-                      color: Colors.pink.shade400,
-                      onTap: () {
-                        Get.to(() => const FavoriteEventsScreen());
                       },
                     ),
                     _buildDivider(),
@@ -305,21 +290,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
           style: const TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.bold,
-            color: primaryAmethyst,
+            color: AppColors.primary,
           ),
         ),
         const SizedBox(height: 4),
-        Text(title, style: const TextStyle(fontSize: 13, color: textSecondary)),
+        Text(title, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
       ],
     );
   }
 
   Widget _buildStatDivider() {
-    return Container(height: 30, width: 1.2, color: borderColor);
+    return Container(height: 30, width: 1.2, color: AppColors.border);
   }
 
   Widget _buildDivider() {
-    return const Divider(height: 1, color: borderColor, indent: 56, endIndent: 16);
+    return const Divider(
+      height: 1,
+      color: AppColors.border,
+      indent: 56,
+      endIndent: 16,
+    );
   }
 
   Widget _buildProfileMenuItem({
@@ -342,14 +332,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
       title: Text(
         title,
         style: TextStyle(
-          fontWeight: FontWeight.w600, 
-          color: isLogout ? const Color(0xFFEF4444) : textPrimary,
+          fontWeight: FontWeight.w600,
+          color: isLogout ? const Color(0xFFEF4444) : AppColors.textPrimary,
           fontSize: 15,
         ),
       ),
       trailing: isLogout
           ? null
-          : const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: textSecondary),
+          : const Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 14,
+              color: AppColors.textSecondary,
+            ),
     );
   }
 }

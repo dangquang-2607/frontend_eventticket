@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:get_storage/get_storage.dart';
 import 'package:get/get.dart';
 import '../../../core/constants/api_constants.dart';
+import '../../../core/constants/app_colors.dart';
 import '../screens/payment_screen.dart';
 
 class EventUserButtons extends StatefulWidget {
@@ -213,7 +214,7 @@ class _EventUserButtonsState extends State<EventUserButtons> {
 
   @override
   Widget build(BuildContext context) {
-    const primaryAmethyst = Color(0xFF7C3AED);
+    const primaryAmethyst = AppColors.primary;
     const accentTeal = Color(0xFF0D9488);
     const crimsonRed = Color(0xFFEF4444);
 
@@ -226,6 +227,119 @@ class _EventUserButtonsState extends State<EventUserButtons> {
       );
     }
 
+    // === KHI ĐÃ ĐĂNG KÝ: Hiển thị card thành công ===
+    if (isRegistered) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: primaryAmethyst.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: primaryAmethyst.withValues(alpha: 0.3),
+            width: 1.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: primaryAmethyst.withValues(alpha: 0.08),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: primaryAmethyst.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.check_circle_rounded,
+                    color: primaryAmethyst,
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Bạn đã đăng ký thành công!',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: primaryAmethyst,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '🎉 ${widget.eventTitle}',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF0F172A),
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: primaryAmethyst.withValues(alpha: 0.2),
+                ),
+              ),
+              child: const Text(
+                'Thông tin vé của bạn đã được lưu trong mục "Vé của tôi".\n\nXem chi tiết vé hoặc hủy đăng ký bên dưới.',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Color(0xFF475569),
+                  height: 1.5,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: cancelRegistration,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: crimsonRed.withValues(alpha: 0.9),
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(double.infinity, 45),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  elevation: 0,
+                  textStyle: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
+                ),
+                child: const Text('Hủy đăng ký'),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // === KHI CHƯA ĐĂNG KÝ: Hiển thị nút Tham gia ===
     // Đóng đăng ký: hiển thị banner cụ thể theo lý do và disable nút
     if (!widget.isRegistrationOpen) {
       // Xác định nội dung banner theo lý do đóng
@@ -306,68 +420,39 @@ class _EventUserButtonsState extends State<EventUserButtons> {
       );
     }
 
-    return Row(
-      children: [
-        Expanded(
-          child: ElevatedButton(
-            onPressed: isRegistered
-                ? null
-                : () {
-                    if (widget.price > 0) {
-                      Get.to(
-                        () => PaymentScreen(
-                          eventId: widget.eventId,
-                          eventTitle: widget.eventTitle,
-                          price: widget.price,
-                        ),
-                      )?.then((_) {
-                        checkRegistration();
-                      });
-                    } else {
-                      registerEventAndShowSuccess();
-                    }
-                  },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: accentTeal,
-              foregroundColor: Colors.white,
-              disabledBackgroundColor: const Color(0xFFE2E8F0),
-              disabledForegroundColor: const Color(0xFF94A3B8),
-              minimumSize: const Size(double.infinity, 50),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton(
+        onPressed: () {
+          if (widget.price > 0) {
+            Get.to(
+              () => PaymentScreen(
+                eventId: widget.eventId,
+                eventTitle: widget.eventTitle,
+                price: widget.price,
               ),
-              elevation: 0,
-              textStyle: const TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 15,
-              ),
-            ),
-            child: Text(isRegistered ? "Đã đăng ký" : "Tham gia sự kiện"),
+            )?.then((_) {
+              checkRegistration();
+            });
+          } else {
+            registerEventAndShowSuccess();
+          }
+        },
+        style: ElevatedButton.styleFrom(
+          backgroundColor: accentTeal,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(double.infinity, 50),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          elevation: 0,
+          textStyle: const TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 15,
           ),
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: ElevatedButton(
-            onPressed: isRegistered ? cancelRegistration : null,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: crimsonRed,
-              foregroundColor: Colors.white,
-              disabledBackgroundColor: const Color(0xFFF1F5F9),
-              disabledForegroundColor: const Color(0xFFCBD5E1),
-              minimumSize: const Size(double.infinity, 50),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              elevation: 0,
-              textStyle: const TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 15,
-              ),
-            ),
-            child: const Text("Hủy tham gia"),
-          ),
-        ),
-      ],
+        child: const Text('Tham gia sự kiện'),
+      ),
     );
   }
 }

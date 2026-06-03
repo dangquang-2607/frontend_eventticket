@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_text_styles.dart';
 import '../../../data/services/profile_service.dart';
 import '../../../data/api/api_client.dart';
 
@@ -15,13 +17,17 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   final _newPassCtrl = TextEditingController();
   final _confirmPassCtrl = TextEditingController();
   bool _isLoading = false;
+  bool _showCurrentPass = false;
+  bool _showNewPass = false;
+  bool _showConfirmPass = false;
 
-  // Royal Amethyst Light & Slate Color System
-  static const Color bgColor = Color(0xFFF8FAFC);
-  static const Color primaryAmethyst = Color(0xFF7C3AED);
-  static const Color textPrimary = Color(0xFF0F172A);
-  static const Color textSecondary = Color(0xFF475569);
-  static const Color borderColor = Color(0xFFE2E8F0);
+  @override
+  void dispose() {
+    _currentPassCtrl.dispose();
+    _newPassCtrl.dispose();
+    _confirmPassCtrl.dispose();
+    super.dispose();
+  }
 
   Future<void> _submitChangePassword() async {
     if (!_formKey.currentState!.validate()) return;
@@ -37,18 +43,18 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(msg), backgroundColor: Colors.green),
+        SnackBar(content: Text(msg), backgroundColor: AppColors.success),
       );
       Navigator.of(context).pop();
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message), backgroundColor: Colors.red),
+        SnackBar(content: Text(e.message), backgroundColor: AppColors.error),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Lỗi: $e"), backgroundColor: Colors.red),
+        SnackBar(content: Text("Lỗi: $e"), backgroundColor: AppColors.error),
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -56,31 +62,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   }
 
   @override
-  void dispose() {
-    _currentPassCtrl.dispose();
-    _newPassCtrl.dispose();
-    _confirmPassCtrl.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: bgColor,
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: textPrimary),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: const Text(
-          'Đổi mật khẩu',
-          style: TextStyle(color: textPrimary, fontWeight: FontWeight.bold, fontSize: 18),
-        ),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-      ),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(title: const Text('Đổi mật khẩu')),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
@@ -89,27 +74,33 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Cập nhật mật khẩu',
-                  style: TextStyle(
-                    fontSize: 24.0,
-                    fontWeight: FontWeight.bold,
-                    color: textPrimary,
-                  ),
-                ),
+                const Text('Cập nhật mật khẩu', style: AppTextStyles.displayMd),
                 const SizedBox(height: 12.0),
                 const Text(
                   'Vui lòng nhập mật khẩu hiện tại và mật khẩu mới để tiếp tục.',
-                  style: TextStyle(fontSize: 15.0, color: textSecondary, height: 1.5),
+                  style: AppTextStyles.bodyMdSecondary,
                 ),
                 const SizedBox(height: 36.0),
 
                 // Current password
                 TextFormField(
                   controller: _currentPassCtrl,
-                  obscureText: true,
-                  style: const TextStyle(color: textPrimary),
-                  decoration: _buildInputDecoration('Mật khẩu hiện tại', Icons.lock_outline),
+                  obscureText: !_showCurrentPass,
+                  style: const TextStyle(color: AppColors.textPrimary),
+                  decoration: InputDecoration(
+                    labelText: 'Mật khẩu hiện tại',
+                    prefixIcon: const Icon(Icons.lock_outline, color: AppColors.primary),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _showCurrentPass
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                        color: AppColors.textSecondary,
+                      ),
+                      onPressed: () =>
+                          setState(() => _showCurrentPass = !_showCurrentPass),
+                    ),
+                  ),
                   validator: (value) => value == null || value.isEmpty
                       ? "Vui lòng nhập mật khẩu hiện tại"
                       : null,
@@ -119,9 +110,22 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 // New password
                 TextFormField(
                   controller: _newPassCtrl,
-                  obscureText: true,
-                  style: const TextStyle(color: textPrimary),
-                  decoration: _buildInputDecoration('Mật khẩu mới', Icons.lock_reset),
+                  obscureText: !_showNewPass,
+                  style: const TextStyle(color: AppColors.textPrimary),
+                  decoration: InputDecoration(
+                    labelText: 'Mật khẩu mới',
+                    prefixIcon: const Icon(Icons.lock_reset, color: AppColors.primary),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _showNewPass
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                        color: AppColors.textSecondary,
+                      ),
+                      onPressed: () =>
+                          setState(() => _showNewPass = !_showNewPass),
+                    ),
+                  ),
                   validator: (value) => value == null || value.length < 6
                       ? "Mật khẩu mới phải ít nhất 6 ký tự"
                       : null,
@@ -131,9 +135,22 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 // Confirm new password
                 TextFormField(
                   controller: _confirmPassCtrl,
-                  obscureText: true,
-                  style: const TextStyle(color: textPrimary),
-                  decoration: _buildInputDecoration('Xác nhận mật khẩu mới', Icons.lock),
+                  obscureText: !_showConfirmPass,
+                  style: const TextStyle(color: AppColors.textPrimary),
+                  decoration: InputDecoration(
+                    labelText: 'Xác nhận mật khẩu mới',
+                    prefixIcon: const Icon(Icons.lock, color: AppColors.primary),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _showConfirmPass
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                        color: AppColors.textSecondary,
+                      ),
+                      onPressed: () =>
+                          setState(() => _showConfirmPass = !_showConfirmPass),
+                    ),
+                  ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return "Vui lòng xác nhận mật khẩu mới";
@@ -152,57 +169,22 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   height: 50,
                   child: ElevatedButton(
                     onPressed: _isLoading ? null : _submitChangePassword,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: primaryAmethyst,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: const Color(0xFFE2E8F0),
-                      disabledForegroundColor: const Color(0xFF94A3B8),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12.0),
-                      ),
-                      elevation: 0,
-                    ),
                     child: _isLoading
-                        ? const CircularProgressIndicator(color: Colors.white)
-                        : const Text(
-                            'Xác nhận',
-                            style: TextStyle(
-                              fontSize: 16.0,
-                              fontWeight: FontWeight.bold,
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2.5,
                             ),
-                          ),
+                          )
+                        : const Text('Xác nhận'),
                   ),
                 ),
               ],
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  InputDecoration _buildInputDecoration(String label, IconData icon) {
-    return InputDecoration(
-      labelText: label,
-      labelStyle: const TextStyle(color: textSecondary),
-      prefixIcon: Icon(icon, color: primaryAmethyst),
-      filled: true,
-      fillColor: Colors.white,
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12.0),
-        borderSide: const BorderSide(color: borderColor),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12.0),
-        borderSide: const BorderSide(color: primaryAmethyst, width: 1.5),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12.0),
-        borderSide: const BorderSide(color: Colors.redAccent),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12.0),
-        borderSide: const BorderSide(color: Colors.redAccent, width: 1.5),
       ),
     );
   }

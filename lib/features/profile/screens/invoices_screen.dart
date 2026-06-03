@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import '../../../data/services/invoice_service.dart';
 import '../../../data/models/invoice_model.dart';
+import '../../../data/api/api_client.dart';
 
 class InvoicesScreen extends StatefulWidget {
   const InvoicesScreen({super.key});
@@ -14,6 +15,7 @@ class InvoicesScreen extends StatefulWidget {
 class _InvoicesScreenState extends State<InvoicesScreen> {
   List<Invoice> invoices = [];
   bool isLoading = true;
+  String? errorMessage;
 
   // Royal Amethyst Colors
   static const Color bgColor = Color(0xFFF8FAFC);
@@ -30,13 +32,30 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
   }
 
   Future<void> _loadInvoices() async {
-    setState(() => isLoading = true);
-    final list = await InvoiceService.getMyInvoices();
-    if (!mounted) return;
     setState(() {
-      invoices = list;
-      isLoading = false;
+      isLoading = true;
+      errorMessage = null;
     });
+    try {
+      final list = await InvoiceService.getMyInvoices();
+      if (!mounted) return;
+      setState(() {
+        invoices = list;
+        isLoading = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        errorMessage = "Lỗi ${e.statusCode}: ${e.message}";
+        isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        errorMessage = "Không thể tải hóa đơn: $e";
+        isLoading = false;
+      });
+    }
   }
 
   String _formatDateTime(DateTime dt) {
@@ -65,16 +84,79 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
         color: primaryAmethyst,
         child: isLoading
             ? const Center(child: CircularProgressIndicator(color: primaryAmethyst))
-            : invoices.isEmpty
-                ? _buildEmptyState()
-                : ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: invoices.length,
-                    itemBuilder: (context, index) {
-                      return _buildInvoiceCard(invoices[index]);
-                    },
-                  ),
+            : errorMessage != null
+                ? _buildErrorState()
+                : invoices.isEmpty
+                    ? _buildEmptyState()
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: invoices.length,
+                        itemBuilder: (context, index) {
+                          return _buildInvoiceCard(invoices[index]);
+                        },
+                      ),
       ),
+    );
+  }
+
+  Widget _buildErrorState() {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        SizedBox(height: MediaQuery.of(context).size.height * 0.2),
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: Colors.red.withValues(alpha: 0.08),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.error_outline_rounded,
+                    size: 64,
+                    color: Colors.redAccent,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  "Không tải được hóa đơn",
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  errorMessage ?? "Lỗi không xác định",
+                  style: const TextStyle(fontSize: 13, color: textSecondary),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                ElevatedButton.icon(
+                  onPressed: _loadInvoices,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text("Thử lại"),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: primaryAmethyst,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24, vertical: 12),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 

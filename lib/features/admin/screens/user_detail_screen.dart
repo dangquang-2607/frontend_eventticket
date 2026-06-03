@@ -595,7 +595,6 @@ class _UserDetailScreenState extends State<UserDetailScreen>
   Widget _buildProfileHeader() {
     const primaryAmethyst = Color(0xFF7C3AED);
     const textPrimary = Color(0xFF0F172A);
-    const borderSlate = Color(0xFFE2E8F0);
 
     return Container(
       color: Colors.white,
