@@ -10,7 +10,8 @@ import 'invoices_screen.dart';
 import 'favorite_events_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  final bool showBackButton;
+  const ProfileScreen({super.key, this.showBackButton = true});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -82,17 +83,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                 ),
-                Positioned(
-                  top: 40,
-                  left: 10,
-                  child: IconButton(
-                    icon: const Icon(
-                      Icons.arrow_back_ios_new,
-                      color: Colors.white,
+                if (widget.showBackButton)
+                  Positioned(
+                    top: 40,
+                    left: 10,
+                    child: IconButton(
+                      icon: const Icon(
+                        Icons.arrow_back_ios_new,
+                        color: Colors.white,
+                      ),
+                      onPressed: () => Get.back(),
                     ),
-                    onPressed: () => Get.back(),
                   ),
-                ),
                 Positioned(
                   top: 120,
                   child: Column(

@@ -9,7 +9,6 @@ import '../../../data/models/event_model.dart';
 import '../../../data/services/favorite_service.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../../events/screens/event_detail_screen.dart';
-import '../../profile/screens/my_tickets_screen.dart';
 import '../../events/screens/all_events_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -295,58 +294,36 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 24),
 
-                // Quick Action Dashboard
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: userRole.toLowerCase() == "organizer"
-                        ? [
-                            _buildSaaSAction(
-                              icon: Icons.confirmation_number_outlined,
-                              label: "Quản lý vé",
-                              color: primaryAmethyst,
-                              onTap: () =>
-                                  Get.toNamed(AppRoutes.ticketManagement),
-                            ),
-                            _buildSaaSAction(
-                              icon: Icons.people_outline_rounded,
-                              label: "Quản lý User",
-                              color: primaryDark,
-                              onTap: () =>
-                                  Get.toNamed(AppRoutes.userManagement),
-                            ),
-                            _buildSaaSAction(
-                              icon: Icons.event_note_outlined,
-                              label: "Sự kiện của tôi",
-                              color: accentTeal,
-                              onTap: () => Get.toNamed(AppRoutes.events),
-                            ),
-                          ]
-                        : [
-                            _buildSaaSAction(
-                              icon: Icons.local_activity_outlined,
-                              label: "Mua vé",
-                              color: primaryAmethyst,
-                              onTap: () => Get.toNamed(AppRoutes.events),
-                            ),
-                            _buildSaaSAction(
-                              icon: Icons.confirmation_number_outlined,
-                              label: "Vé của tôi",
-                              color: primaryDark,
-                              onTap: () =>
-                                  Get.to(() => const MyTicketsScreen()),
-                            ),
-                            _buildSaaSAction(
-                              icon: Icons.explore_outlined,
-                              label: "Khám phá",
-                              color: accentTeal,
-                              onTap: () => Get.toNamed(AppRoutes.events),
-                            ),
-                          ],
+                // Quick Action Dashboard (Organizer only)
+                if (userRole.toLowerCase() == "organizer") ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _buildSaaSAction(
+                          icon: Icons.confirmation_number_outlined,
+                          label: "Quản lý vé",
+                          color: primaryAmethyst,
+                          onTap: () => Get.toNamed(AppRoutes.ticketManagement),
+                        ),
+                        _buildSaaSAction(
+                          icon: Icons.people_outline_rounded,
+                          label: "Quản lý User",
+                          color: primaryDark,
+                          onTap: () => Get.toNamed(AppRoutes.userManagement),
+                        ),
+                        _buildSaaSAction(
+                          icon: Icons.event_note_outlined,
+                          label: "Sự kiện của tôi",
+                          color: accentTeal,
+                          onTap: () => Get.toNamed(AppRoutes.events),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 28),
+                  const SizedBox(height: 28),
+                ],
 
                 // Featured Events (Carousel Slider)
                 if (featured.isNotEmpty &&
@@ -393,7 +370,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 24),
                 ],
 
-                // Explore & Quick Filters Title
+                // Khám phá sự kiện — title + Xem tất cả
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16.0),
                   child: Row(
@@ -411,7 +388,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           const SizedBox(width: 8),
                           const Text(
-                            "Khám phá theo danh mục",
+                            "Khám phá sự kiện 🎉",
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,

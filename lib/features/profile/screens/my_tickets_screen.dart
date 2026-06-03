@@ -7,7 +7,8 @@ import 'package:intl/intl.dart';
 import '../../../core/constants/api_constants.dart';
 
 class MyTicketsScreen extends StatefulWidget {
-  const MyTicketsScreen({super.key});
+  final bool showBackButton;
+  const MyTicketsScreen({super.key, this.showBackButton = true});
 
   @override
   State<MyTicketsScreen> createState() => _MyTicketsScreenState();
@@ -245,10 +246,13 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: textPrimary),
-          onPressed: () => Get.back(),
-        ),
+        automaticallyImplyLeading: false,
+        leading: widget.showBackButton
+            ? IconButton(
+                icon: const Icon(Icons.arrow_back_ios_new, color: textPrimary),
+                onPressed: () => Get.back(),
+              )
+            : null,
         title: const Text(
           "Vé của tôi 🎟️",
           style: TextStyle(color: textPrimary, fontWeight: FontWeight.bold, fontSize: 18),

@@ -1,7 +1,7 @@
 import 'package:get/get.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/events/screens/event_list_screen.dart';
-import '../../features/home/screens/home_screen.dart';
+import '../../features/home/screens/main_screen.dart';
 import '../../features/profile/screens/profile_screen.dart';
 import '../../features/auth/screens/register_screen.dart';
 import '../../features/profile/screens/change_email_screen.dart';
@@ -33,7 +33,7 @@ class AppPages {
     // --- Protected routes (yêu cầu đăng nhập) ---
     GetPage(
       name: AppRoutes.home,
-      page: () => const HomeScreen(),
+      page: () => const MainScreen(),
       middlewares: [AuthMiddleware()],
     ),
     GetPage(
