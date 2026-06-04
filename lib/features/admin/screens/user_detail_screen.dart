@@ -1423,13 +1423,6 @@ class _UserDetailScreenState extends State<UserDetailScreen>
     return '$hh:$mm • ${d.day} ${months[d.month - 1]} ${d.year}';
   }
 
-  String _tryFmtDateStr(String raw) {
-    try {
-      return _fmtFull(DateTime.parse(raw));
-    } catch (_) {
-      return raw;
-    }
-  }
 
   /// Định dạng chỉ ngày: "4 Thg 6 2026"
   String _fmtDate(DateTime d) {

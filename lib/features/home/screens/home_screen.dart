@@ -9,7 +9,6 @@ import '../../../data/services/event_service.dart';
 import '../../../data/models/event_model.dart';
 import '../../../data/controllers/favorite_controller.dart';
 import '../../../data/controllers/user_controller.dart';
-import '../../profile/screens/profile_screen.dart';
 import '../../events/screens/event_detail_screen.dart';
 import '../../events/screens/all_events_screen.dart';
 
