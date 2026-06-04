@@ -24,8 +24,8 @@ class _UserDetailScreenState extends State<UserDetailScreen>
   late String _currentUserName;
 
   // tab data
-  List<dynamic> _tickets = [];
-  List<dynamic> _events = [];
+  List<dynamic> _tickets = [];  // tất cả đăng ký
+  List<dynamic> _events = [];   // chỉ sự kiện đã kết thúc
   bool _isLoadingTickets = true;
   bool _isLoadingEvents = true;
 
@@ -39,7 +39,7 @@ class _UserDetailScreenState extends State<UserDetailScreen>
   String? _ticketsError;
   String? _eventsError;
 
-  static const _tabs = ['Hồ sơ', 'Lịch sử đăng ký', 'Sự kiện'];
+  static const _tabs = ['Hồ sơ', 'Lịch sử đăng ký', 'Sự kiện tham gia'];
 
   @override
   void initState() {
@@ -76,17 +76,10 @@ class _UserDetailScreenState extends State<UserDetailScreen>
       _ticketsError = null;
     });
     try {
-      final detail = await AdminService.getUserDetail(_user.userId);
+      final raw = await AdminService.getUserAttendedEvents(_user.userId);
       if (!mounted) return;
-      // Backend trả về lịch sử đăng ký trong field registrations (hoặc tương đương)
-      final raw =
-          detail['registrations'] ??
-          detail['eventRegistrations'] ??
-          detail['ticketHistory'] ??
-          detail['tickets'] ??
-          [];
       setState(() {
-        _tickets = raw is List ? List<dynamic>.from(raw) : [];
+        _tickets = raw; // tất cả đăng ký
         _isLoadingTickets = false;
       });
     } on ApiException catch (e) {
@@ -110,10 +103,28 @@ class _UserDetailScreenState extends State<UserDetailScreen>
       _eventsError = null;
     });
     try {
-      final result = await AdminService.getUserAttendedEvents(_user.userId);
+      final raw = await AdminService.getUserAttendedEvents(_user.userId);
       if (!mounted) return;
+      final now = DateTime.now();
+      // Lọc chỉ lấy sự kiện đã kết thúc:
+      // status chứa 'đã kết' hoặc endTime < now
+      final ended = raw.where((e) {
+        final status = (e['eventStatus'] as String? ?? '').toLowerCase();
+        if (status.contains('đã kết') || status.contains('ended') ||
+            status.contains('completed') || status.contains('finish')) {
+          return true;
+        }
+        final endRaw = e['eventEndTime'];
+        if (endRaw != null) {
+          try {
+            final endDt = DateTime.parse(endRaw.toString());
+            return endDt.isBefore(now);
+          } catch (_) {}
+        }
+        return false;
+      }).toList();
       setState(() {
-        _events = result;
+        _events = ended;
         _isLoadingEvents = false;
       });
     } on ApiException catch (e) {
@@ -926,79 +937,216 @@ class _UserDetailScreenState extends State<UserDetailScreen>
   }
 
   Widget _ticketCard(dynamic t) {
-    final status = (t['status'] as String?) ?? 'Đã đăng ký';
-    final isConfirmed =
-        status.toLowerCase().contains('confirm') ||
-        status.toLowerCase().contains('mua') ||
-        status.toLowerCase().contains('paid') ||
-        status.toLowerCase().contains('approved');
-    // Hỗ trợ nhiều tên field khác nhau tuỳ backend
-    final title =
-        (t['eventTitle'] as String?) ??
-        (t['eventName'] as String?) ??
-        'Sự kiện không tên';
-    final regId = t['registrationId'] ?? t['ticketId'] ?? t['id'];
-    final dateRaw =
-        t['registrationDate'] ?? t['purchaseDate'] ?? t['createdAt'];
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      elevation: 1,
-      child: Padding(
-        padding: const EdgeInsets.all(14),
+    final eventTitle = (t['eventTitle'] as String?) ?? 'Sự kiện không tên';
+    final regId = t['registrationId'] ?? t['id'];
+    final status = (t['eventStatus'] as String?) ?? '';
+    final regDate = t['registrationDate'];
+    final eventStart = t['eventStartTime'];
+    final eventEnd = t['eventEndTime'];
+    final location = (t['eventLocation'] as String?) ?? '';
+
+    // Parse dates
+    DateTime? regDt;
+    DateTime? startDt;
+    DateTime? endDt;
+    if (regDate != null) {
+      try { regDt = DateTime.parse(regDate.toString()); } catch (_) {}
+    }
+    if (eventStart != null) {
+      try { startDt = DateTime.parse(eventStart.toString()); } catch (_) {}
+    }
+    if (eventEnd != null) {
+      try { endDt = DateTime.parse(eventEnd.toString()); } catch (_) {}
+    }
+
+    // Xác định màu theo trạng thái
+    final statusLow = status.toLowerCase();
+    final isUpcoming = statusLow.contains('sắp') || statusLow.contains('upcoming');
+    final isOngoing = statusLow.contains('đang') || statusLow.contains('ongoing');
+    Color accentColor;
+    String statusLabel;
+    IconData statusIcon;
+    if (isUpcoming) {
+      accentColor = const Color(0xFF3B82F6);
+      statusLabel = 'Sắp diễn ra';
+      statusIcon = Icons.schedule_rounded;
+    } else if (isOngoing) {
+      accentColor = const Color(0xFF10B981);
+      statusLabel = 'Đang diễn ra';
+      statusIcon = Icons.radio_button_checked_rounded;
+    } else {
+      accentColor = const Color(0xFF94A3B8);
+      statusLabel = 'Đã kết thúc';
+      statusIcon = Icons.check_circle_outline_rounded;
+    }
+
+    final months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.07),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 8),
+            // ── TOP: calendar block + event info ──
             Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'Mã đăng ký: ${regId ?? 'N/A'}',
-                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-                ),
-                const Spacer(),
+                // Calendar date block (bên trái)
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
+                  width: 72,
+                  color: accentColor,
+                  padding: const EdgeInsets.symmetric(vertical: 18),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (startDt != null) ...[
+                        Text(
+                          startDt.day.toString(),
+                          style: const TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                            height: 1,
+                          ),
+                        ),
+                        Text(
+                          months[startDt.month - 1],
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.white70,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          startDt.year.toString(),
+                          style: const TextStyle(
+                            fontSize: 10,
+                            color: Colors.white60,
+                          ),
+                        ),
+                      ] else
+                        const Icon(Icons.event, color: Colors.white, size: 28),
+                    ],
                   ),
-                  decoration: BoxDecoration(
-                    color: isConfirmed
-                        ? Colors.green.shade50
-                        : Colors.orange.shade50,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: isConfirmed
-                          ? Colors.green.shade300
-                          : Colors.orange.shade300,
-                    ),
-                  ),
-                  child: Text(
-                    status,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: isConfirmed
-                          ? Colors.green.shade700
-                          : Colors.orange.shade700,
+                ),
+                // Event info (bên phải)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Status badge
+                        Row(
+                          children: [
+                            Icon(statusIcon, size: 11, color: accentColor),
+                            const SizedBox(width: 4),
+                            Text(
+                              statusLabel,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: accentColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        // Tên sự kiện
+                        Text(
+                          eventTitle,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF0F172A),
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 6),
+                        // Địa điểm
+                        if (location.isNotEmpty)
+                          _eventMetaSmall(Icons.location_on_outlined, location),
+                        // Thời gian
+                        if (startDt != null)
+                          _eventMetaSmall(
+                            Icons.access_time_rounded,
+                            '${_fmtTime(startDt)}${endDt != null ? ' – ${_fmtTime(endDt)}' : ''}',
+                          ),
+                      ],
                     ),
                   ),
                 ),
               ],
             ),
-            if (dateRaw != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                'Ngày đăng ký: ${_tryFmtDateStr(dateRaw.toString())}',
-                style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+            // ── BOTTOM: registration info strip ──
+            Container(
+              decoration: BoxDecoration(
+                color: accentColor.withValues(alpha: 0.06),
+                border: Border(
+                  top: BorderSide(
+                    color: accentColor.withValues(alpha: 0.15),
+                    width: 1,
+                  ),
+                ),
               ),
-            ],
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Row(
+                children: [
+                  // Ticket icon
+                  Icon(
+                    Icons.confirmation_number_outlined,
+                    size: 14,
+                    color: accentColor,
+                  ),
+                  const SizedBox(width: 6),
+                  // Mã đăng ký
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: accentColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: Text(
+                      '#${regId ?? 'N/A'}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: accentColor,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Mã đăng ký',
+                    style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                  ),
+                  const Spacer(),
+                  // Ngày đăng ký
+                  Icon(Icons.calendar_today_outlined, size: 12, color: Colors.grey[400]),
+                  const SizedBox(width: 4),
+                  Text(
+                    regDt != null
+                        ? 'ĐK: ${_fmtDate(regDt)} ${_fmtTime(regDt)}'
+                        : 'Chưa rõ ngày đăng ký',
+                    style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -1015,7 +1163,11 @@ class _UserDetailScreenState extends State<UserDetailScreen>
       return _tabErrorState(_eventsError!, _fetchEvents);
     }
     if (_events.isEmpty) {
-      return _emptyState(Icons.event_outlined, 'Chưa tham gia sự kiện nào');
+      return _emptyState(
+        Icons.event_busy_outlined,
+        'Chưa có sự kiện đã kết thúc nào',
+        subtitle: 'Những sự kiện user đã tham gia và đã kết thúc sẽ hiện thị tại đây',
+      );
     }
     return ListView.builder(
       padding: const EdgeInsets.all(16),
@@ -1025,31 +1177,177 @@ class _UserDetailScreenState extends State<UserDetailScreen>
   }
 
   Widget _eventCard(dynamic e) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      elevation: 1,
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final title = (e['eventTitle'] as String?) ?? 'Sự kiện không tên';
+    final location = (e['eventLocation'] as String?) ?? '';
+    final status = (e['eventStatus'] as String?) ?? '';
+    final startTime = e['eventStartTime'];
+    final endTime = e['eventEndTime'];
+    final isUpcoming = status.toLowerCase().contains('upcoming') ||
+        status.toLowerCase().contains('sắp');
+    final isOngoing = status.toLowerCase().contains('ongoing') ||
+        status.toLowerCase().contains('đang');
+
+    // Parse start date for the calendar display
+    DateTime? startDt;
+    DateTime? endDt;
+    if (startTime != null) {
+      try { startDt = DateTime.parse(startTime.toString()); } catch (_) {}
+    }
+    if (endTime != null) {
+      try { endDt = DateTime.parse(endTime.toString()); } catch (_) {}
+    }
+
+    Color accentColor;
+    String statusLabel;
+    IconData statusIcon;
+    if (isUpcoming) {
+      accentColor = const Color(0xFF3B82F6); // blue
+      statusLabel = 'Sắp diễn ra';
+      statusIcon = Icons.schedule_rounded;
+    } else if (isOngoing) {
+      accentColor = const Color(0xFF10B981); // green
+      statusLabel = 'Đang diễn ra';
+      statusIcon = Icons.radio_button_checked_rounded;
+    } else {
+      accentColor = const Color(0xFF94A3B8); // grey
+      statusLabel = 'Đã kết thúc';
+      statusIcon = Icons.check_circle_outline_rounded;
+    }
+
+    final months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              (e['title'] as String?) ?? 'Sự kiện không tên',
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 8),
-            if (e['date'] != null)
-              _eventMeta(
-                Icons.calendar_today,
-                _tryFmtDateStr(e['date'].toString()),
+            // Left: Calendar date block
+            Container(
+              width: 70,
+              color: accentColor,
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (startDt != null) ...[
+                    Text(
+                      startDt.day.toString(),
+                      style: const TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                        height: 1,
+                      ),
+                    ),
+                    Text(
+                      months[startDt.month - 1],
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Colors.white70,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      startDt.year.toString(),
+                      style: const TextStyle(
+                        fontSize: 10,
+                        color: Colors.white60,
+                      ),
+                    ),
+                  ] else
+                    const Icon(Icons.event, color: Colors.white, size: 28),
+                ],
               ),
-            if (e['location'] != null)
-              _eventMeta(Icons.location_on_outlined, e['location'].toString()),
+            ),
+            // Right: Event info
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Status badge + title
+                    Row(
+                      children: [
+                        Icon(statusIcon, size: 12, color: accentColor),
+                        const SizedBox(width: 4),
+                        Text(
+                          statusLabel,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: accentColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF0F172A),
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 8),
+                    // Thời gian
+                    if (startDt != null)
+                      _eventMetaSmall(
+                        Icons.access_time_rounded,
+                        '${_fmtTime(startDt)}${endDt != null ? ' – ${_fmtTime(endDt)}' : ''}',
+                      ),
+                    // Địa điểm
+                    if (location.isNotEmpty)
+                      _eventMetaSmall(Icons.location_on_outlined, location),
+                    // Ngày kết thúc (nếu khác ngày)
+                    if (endDt != null && startDt != null &&
+                        (endDt.day != startDt.day || endDt.month != startDt.month))
+                      _eventMetaSmall(
+                        Icons.event_available_rounded,
+                        'Kết thúc: ${_fmtDate(endDt)}',
+                      ),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _eventMetaSmall(IconData icon, String text) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 3),
+      child: Row(
+        children: [
+          Icon(icon, size: 12, color: Colors.grey[500]),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1102,38 +1400,46 @@ class _UserDetailScreenState extends State<UserDetailScreen>
     );
   }
 
-  Widget _emptyState(IconData icon, String message) {
+  Widget _emptyState(IconData icon, String message, {String? subtitle}) {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 64, color: Colors.grey[400]),
-          const SizedBox(height: 16),
-          Text(
-            message,
-            style: TextStyle(fontSize: 15, color: Colors.grey[600]),
-          ),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 64, color: Colors.grey[400]),
+            const SizedBox(height: 16),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: Colors.grey[600],
+              ),
+            ),
+            if (subtitle != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                subtitle,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: Colors.grey[400]),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
 
   String _fmtFull(DateTime d) {
     final months = [
-      'Thg 1',
-      'Thg 2',
-      'Thg 3',
-      'Thg 4',
-      'Thg 5',
-      'Thg 6',
-      'Thg 7',
-      'Thg 8',
-      'Thg 9',
-      'Thg 10',
-      'Thg 11',
-      'Thg 12',
+      'Thg 1', 'Thg 2', 'Thg 3', 'Thg 4', 'Thg 5', 'Thg 6',
+      'Thg 7', 'Thg 8', 'Thg 9', 'Thg 10', 'Thg 11', 'Thg 12',
     ];
-    return '${d.day} ${months[d.month - 1]} ${d.year}';
+    final hh = d.hour.toString().padLeft(2, '0');
+    final mm = d.minute.toString().padLeft(2, '0');
+    return '$hh:$mm • ${d.day} ${months[d.month - 1]} ${d.year}';
   }
 
   String _tryFmtDateStr(String raw) {
@@ -1142,5 +1448,21 @@ class _UserDetailScreenState extends State<UserDetailScreen>
     } catch (_) {
       return raw;
     }
+  }
+
+  /// Định dạng chỉ ngày: "4 Thg 6 2026"
+  String _fmtDate(DateTime d) {
+    final months = [
+      'Thg 1', 'Thg 2', 'Thg 3', 'Thg 4', 'Thg 5', 'Thg 6',
+      'Thg 7', 'Thg 8', 'Thg 9', 'Thg 10', 'Thg 11', 'Thg 12',
+    ];
+    return '${d.day} ${months[d.month - 1]} ${d.year}';
+  }
+
+  /// Định dạng chỉ giờ: "14:30"
+  String _fmtTime(DateTime d) {
+    final hh = d.hour.toString().padLeft(2, '0');
+    final mm = d.minute.toString().padLeft(2, '0');
+    return '$hh:$mm';
   }
 }

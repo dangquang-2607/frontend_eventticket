@@ -8,6 +8,7 @@ import '../../../core/routes/app_routes.dart';
 import '../../../data/services/event_service.dart';
 import '../../../data/models/event_model.dart';
 import '../../../data/controllers/favorite_controller.dart';
+import '../../../data/controllers/user_controller.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../../events/screens/event_detail_screen.dart';
 import '../../events/screens/all_events_screen.dart';
@@ -24,6 +25,13 @@ class _HomeScreenState extends State<HomeScreen> {
   String userName = "";
   String userRole = "";
   List<Event> events = [];
+  final List<String> _bannerImages = [
+    'assets/images/banner/banner1.jpg',
+    'assets/images/banner/banner2.jpg',
+    'assets/images/banner/banner3.jpg',
+    'assets/images/banner/banner4.jpg',
+    'assets/images/banner/banner5.jpg',
+  ];
   List<Event> filteredEvents = [];
   bool isLoading = true;
   final TextEditingController searchController = TextEditingController();
@@ -33,8 +41,9 @@ class _HomeScreenState extends State<HomeScreen> {
   int _currentPage = 0;
   Timer? _carouselTimer;
 
-  // FavoriteController - GetX
+  // FavoriteController & UserController - GetX
   late FavoriteController favoriteController;
+  late UserController userController;
 
   String selectedCategory = "Tất cả";
   final List<String> categories = [
@@ -48,10 +57,14 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     favoriteController = Get.find<FavoriteController>();
+    userController = Get.find<UserController>();
     _pageController = PageController(initialPage: 0, viewportFraction: 1.0);
-    userName = box.read("userName") ?? "Người dùng";
     userRole = box.read("role") ?? "User";
     searchController.addListener(_applyFiltersAndSearch);
+    // Start banner autoplay immediately
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _startAutoPlay(_bannerImages.length);
+    });
     fetchEvents();
   }
 
@@ -152,9 +165,8 @@ class _HomeScreenState extends State<HomeScreen> {
         isLoading = false;
       });
 
-      // Start auto play for featured events
-      final featuredCount = events.take(3).length;
-      _startAutoPlay(featuredCount);
+      // Start auto play for banner
+      _startAutoPlay(_bannerImages.length);
     } catch (e) {
       if (!mounted) return;
       setState(() => isLoading = false);
@@ -208,8 +220,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final featured = events.take(3).toList();
-
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -232,12 +242,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            "Xin chào, $userName! 👋",
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
+                          Obx(
+                            () => Text(
+                              "Xin chào, ${userController.userName.value.isNotEmpty ? userController.userName.value : userName}! 👋",
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.textPrimary,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -251,7 +263,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                       GestureDetector(
-                        onTap: () => Get.to(() => const ProfileScreen()),
+                        onTap: () => Get.toNamed('/profile'),
                         child: Container(
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
@@ -261,7 +273,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.primary.withValues(alpha: 0.15),
+                                color: AppColors.primary.withValues(
+                                  alpha: 0.15,
+                                ),
                                 blurRadius: 8,
                                 spreadRadius: 1,
                               ),
@@ -381,50 +395,34 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 28),
                 ],
 
-                // Featured Events (Carousel Slider)
-                if (featured.isNotEmpty &&
-                    searchController.text.isEmpty &&
-                    selectedCategory == "Tất cả") ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 4,
-                          height: 18,
-                          decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
+                // Sự kiện nổi bật — Banner Slider
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 4,
+                        height: 18,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(2),
                         ),
-                        const SizedBox(width: 8),
-                        const Text(
-                          "Sự kiện nổi bật 🌟",
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Text(
+                        "Sự kiện nổi bật 🌟",
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    height: 240,
-                    child: PageView.builder(
-                      controller: _pageController,
-                      onPageChanged: (index) {
-                        _currentPage = index;
-                      },
-                      itemCount: featured.length,
-                      itemBuilder: (context, index) {
-                        return _buildSaaSFeaturedCard(featured[index]);
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                ],
+                ),
+                const SizedBox(height: 16),
+                _buildBannerSlider(),
+                const SizedBox(height: 24),
 
                 // Khám phá sự kiện — title + Xem tất cả
                 Padding(
@@ -475,7 +473,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 40.0),
                     child: Center(
-                      child: CircularProgressIndicator(color: AppColors.primary),
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                      ),
                     ),
                   )
                 else if (filteredEvents.isEmpty)
@@ -490,7 +490,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           Icon(
                             Icons.search_off_rounded,
                             size: 48,
-                            color: AppColors.textSecondary.withValues(alpha: 0.5),
+                            color: AppColors.textSecondary.withValues(
+                              alpha: 0.5,
+                            ),
                           ),
                           const SizedBox(height: 12),
                           const Text(
@@ -579,132 +581,76 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildSaaSFeaturedCard(Event event) {
-    final dateStr = "${event.startTime.day}/${event.startTime.month}";
-    final priceStr = event.price > 0
-        ? "${NumberFormat('#,##0', 'vi_VN').format(event.price)}đ"
-        : "Free";
-
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.border, width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadowDark.withValues(alpha: 0.05),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // Event Image
-            Image.asset("assets/images/events/event.png", fit: BoxFit.cover),
-            Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Colors.black.withValues(alpha: 0.0),
-                    Colors.black.withValues(alpha: 0.4),
-                    Colors.black.withValues(alpha: 0.85),
-                  ],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
+  Widget _buildBannerSlider() {
+    return Column(
+      children: [
+        SizedBox(
+          height: 200,
+          child: PageView.builder(
+            controller: _pageController,
+            onPageChanged: (index) {
+              setState(() => _currentPage = index);
+            },
+            itemCount: _bannerImages.length,
+            itemBuilder: (context, index) {
+              return Container(
+                margin: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
                 ),
-              ),
-            ),
-            // Tags (Date & Price)
-            Positioned(
-              top: 12,
-              left: 12,
-              child: Row(
-                children: [
-                  _buildTagBadge(dateStr, AppColors.primary),
-                  const SizedBox(width: 8),
-                  _buildTagBadge(priceStr, const Color(0xFF0D9488)),
-                ],
-              ),
-            ),
-            // Content (Bottom)
-            Positioned(
-              bottom: 16,
-              left: 16,
-              right: 16,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    event.title,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.18),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
                     ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.location_on,
-                        size: 14,
-                        color: Colors.white70,
-                      ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          event.location,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.border,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 36,
-                    child: ElevatedButton(
-                      onPressed: () => Get.to(
-                        () => EventDetailScreen(
-                          eventId: event.id!,
-                          userRole: userRole,
-                        ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: const Text(
-                        "Chi tiết vé",
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Image.asset(
+                    _bannerImages[index],
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: AppColors.surface,
+                      child: const Center(
+                        child: Icon(
+                          Icons.image_not_supported_outlined,
+                          size: 40,
+                          color: AppColors.textSecondary,
                         ),
                       ),
                     ),
                   ),
-                ],
-              ),
-            ),
-          ],
+                ),
+              );
+            },
+          ),
         ),
-      ),
+        const SizedBox(height: 12),
+        // Dot indicators
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(
+            _bannerImages.length,
+            (index) => AnimatedContainer(
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeInOut,
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              width: _currentPage == index ? 24 : 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: _currentPage == index
+                    ? AppColors.primary
+                    : AppColors.primary.withValues(alpha: 0.25),
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 

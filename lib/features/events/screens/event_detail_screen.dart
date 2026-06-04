@@ -12,7 +12,11 @@ import '../../../data/models/event_model.dart';
 class EventDetailScreen extends StatefulWidget {
   final int eventId;
   final String? userRole;
-  const EventDetailScreen({super.key, required this.eventId, this.userRole});
+  const EventDetailScreen({
+    super.key,
+    required this.eventId,
+    this.userRole,
+  });
 
   @override
   State<EventDetailScreen> createState() => _EventDetailScreenState();

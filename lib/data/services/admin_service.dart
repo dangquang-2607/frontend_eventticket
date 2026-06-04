@@ -45,10 +45,15 @@ class AdminService {
     return data is Map<String, dynamic> ? data : {};
   }
 
-  /// Lấy danh sách sự kiện user đã tham gia
+  /// Lấy danh sách sự kiện user đã đăng ký (có phân trang, unwrap items)
   static Future<List<dynamic>> getUserAttendedEvents(int userId) async {
     final data = await ApiClient.get('$_baseUrl/$userId/attended-events');
-    return data is List ? data : [];
+    // Backend trả về PagedResult<UserRegistrationHistoryDto> có field 'items'
+    if (data is Map<String, dynamic>) {
+      final items = data['items'] ?? data['data'] ?? data['result'] ?? [];
+      return items is List ? List<dynamic>.from(items) : [];
+    }
+    return data is List ? List<dynamic>.from(data) : [];
   }
 
   /// Tạo tài khoản người dùng mới — throws ApiException nếu thất bại

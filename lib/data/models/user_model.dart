@@ -31,7 +31,9 @@ class UserModel {
                 : DateTime.now()),
       lastLoginDate: json['lastLoginDate'] != null
           ? DateTime.parse(json['lastLoginDate'])
-          : null,
+          : (json['lastLogin'] != null
+              ? DateTime.parse(json['lastLogin'])
+              : null),
     );
   }
 

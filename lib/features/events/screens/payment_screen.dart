@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../home/screens/home_screen.dart';
+import '../../home/screens/main_screen.dart';
 import '../../../data/services/ticket_service.dart';
 import '../../../data/models/ticket_type_model.dart';
 
@@ -1655,7 +1656,7 @@ class PaymentSuccessScreen extends StatelessWidget {
                 width: double.infinity,
                 height: 50,
                 child: ElevatedButton(
-                  onPressed: () => Get.offAll(() => const HomeScreen()),
+                  onPressed: () => Get.offAll(() => const MainScreen()),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primaryAmethyst,
                     foregroundColor: Colors.white,

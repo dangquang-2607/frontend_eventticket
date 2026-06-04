@@ -1,11 +1,11 @@
 import 'package:event_ticket_app/features/auth/screens/login_screen.dart';
 import 'package:event_ticket_app/features/profile/screens/change_password_screen.dart';
-import 'package:event_ticket_app/data/services/profile_service.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:event_ticket_app/core/constants/app_colors.dart';
 import 'package:event_ticket_app/features/profile/screens/change_email_screen.dart';
+import 'package:event_ticket_app/data/controllers/user_controller.dart';
 import 'my_tickets_screen.dart';
 import 'invoices_screen.dart';
 
@@ -18,37 +18,27 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  Future<Map<String, dynamic>>? _futureProfile;
   final box = GetStorage();
+  // Dùng UserController reactive thay vì FutureBuilder
+  late final UserController _userCtrl;
 
   @override
   void initState() {
     super.initState();
-    _loadProfile();
-  }
-
-  void _loadProfile() {
     final token = box.read("accessToken");
-
     if (token == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         Get.offAll(() => const LoginScreen());
       });
-    } else {
-      setState(() {
-        _futureProfile = ProfileService.getProfileMap();
-      });
+      return;
     }
+    _userCtrl = Get.find<UserController>();
+    // Luôn refresh khi vào trang profile
+    _userCtrl.loadProfile();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_futureProfile == null) {
-      return const Scaffold(
-        backgroundColor: AppColors.background,
-        body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
-      );
-    }
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SingleChildScrollView(
@@ -110,60 +100,53 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       const SizedBox(height: 12),
 
-                      // FutureBuilder user info
-                      FutureBuilder<Map<String, dynamic>>(
-                        future: _futureProfile,
-                        builder: (context, snapshot) {
-                          if (snapshot.connectionState ==
-                              ConnectionState.waiting) {
-                            return const SizedBox(
-                              height: 60,
-                              child: Center(
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
+                      // ── Dùng Obx để auto-update khi UserController thay đổi ──
+                      Obx(() {
+                        if (_userCtrl.isLoading.value) {
+                          return const SizedBox(
+                            height: 60,
+                            child: Center(
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
                               ),
-                            );
-                          }
-                          if (snapshot.hasError) {
-                            return Text(
-                              "Lỗi tải thông tin",
-                              style: TextStyle(
-                                color: Colors.red.shade300,
-                                fontSize: 15,
-                              ),
-                            );
-                          }
-                          if (snapshot.hasData) {
-                            final user = snapshot.data!;
-                            return Column(
-                              children: [
-                                Text(
-                                  user['username'] ?? 'Người dùng',
-                                  style: const TextStyle(
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.textPrimary,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  user['email'] ?? 'Không có email',
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              ],
-                            );
-                          }
-                          return const Text(
-                            "Không có dữ liệu",
-                            style: TextStyle(color: AppColors.textSecondary),
+                            ),
                           );
-                        },
-                      ),
+                        }
+                        if (_userCtrl.hasError.value) {
+                          return Text(
+                            "Lỗi tải thông tin",
+                            style: TextStyle(
+                              color: Colors.red.shade300,
+                              fontSize: 15,
+                            ),
+                          );
+                        }
+                        return Column(
+                          children: [
+                            Text(
+                              _userCtrl.userName.value.isNotEmpty
+                                  ? _userCtrl.userName.value
+                                  : 'Người dùng',
+                              style: const TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _userCtrl.email.value.isNotEmpty
+                                  ? _userCtrl.email.value
+                                  : 'Không có email',
+                              style: const TextStyle(
+                                fontSize: 15,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        );
+                      }),
                     ],
                   ),
                 ),
@@ -227,8 +210,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       icon: Icons.person_outline_rounded,
                       title: "Chỉnh sửa hồ sơ",
                       color: AppColors.primary,
-                      onTap: () {
-                        Get.to(() => const ChangeEmailScreen());
+                      onTap: () async {
+                        await Get.to(() => const ChangeEmailScreen());
+                        // Reload để lấy email mới nhất từ API/DB
+                        _userCtrl.loadProfile();
                       },
                     ),
                     _buildDivider(),
@@ -268,6 +253,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         box.remove("accessToken");
                         box.remove("userName");
                         box.remove("role");
+                        // Reset controller khi đăng xuất
+                        _userCtrl.email.value = '';
+                        _userCtrl.userName.value = '';
+                        _userCtrl.role.value = '';
                         Get.offAll(() => const LoginScreen());
                       },
                     ),

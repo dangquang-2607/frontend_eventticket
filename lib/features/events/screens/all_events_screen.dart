@@ -369,7 +369,11 @@ class _ActiveFilterBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
         children: [
-          const Icon(Icons.tune_rounded, size: 15, color: AppColors.bookingBlue),
+          const Icon(
+            Icons.tune_rounded,
+            size: 15,
+            color: AppColors.bookingBlue,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(

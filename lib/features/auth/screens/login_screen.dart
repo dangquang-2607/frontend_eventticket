@@ -7,6 +7,7 @@ import '../../../core/routes/app_routes.dart';
 import '../../../data/api/api_client.dart';
 import '../../../data/services/auth_service.dart';
 import 'package:get_storage/get_storage.dart';
+import '../../../data/controllers/user_controller.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -95,6 +96,9 @@ class _LoginScreenState extends State<LoginScreen>
           );
           await box.write("tokenExpiry", expiry.toIso8601String());
         }
+
+        // Tải lại thông tin người dùng (email, username) từ API ngay sau login
+        Get.find<UserController>().loadProfile();
 
         Get.offAllNamed(AppRoutes.home, arguments: response);
       } else {
