@@ -1352,25 +1352,6 @@ class _UserDetailScreenState extends State<UserDetailScreen>
     );
   }
 
-  Widget _eventMeta(IconData icon, String text) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Row(
-        children: [
-          Icon(icon, size: 13, color: Colors.grey[500]),
-          const SizedBox(width: 5),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   // ─── HELPERS ──────────────────────────────────────────────────────────────────
 
