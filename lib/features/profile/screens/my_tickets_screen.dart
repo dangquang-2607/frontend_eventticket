@@ -5,6 +5,7 @@ import 'package:get_storage/get_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import '../../../core/constants/api_constants.dart';
+import '../../events/screens/event_detail_screen.dart';
 
 class MyTicketsScreen extends StatefulWidget {
   final bool showBackButton;
@@ -231,7 +232,7 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
   String _formatDateTime(String? dateStr) {
     if (dateStr == null) return "N/A";
     try {
-      final dt = DateTime.parse(dateStr);
+      final dt = DateTime.parse(dateStr).toLocal();
       return DateFormat('dd/MM/yyyy HH:mm').format(dt);
     } catch (_) {
       return dateStr;
@@ -398,9 +399,17 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () => showQrTicketDialog(ticket),
-                    icon: const Icon(Icons.qr_code_rounded, size: 18),
-                    label: const Text("Xem vé QR", style: TextStyle(fontWeight: FontWeight.bold)),
+                    onPressed: () {
+                      final eventId = ticket["eventId"];
+                      if (eventId != null) {
+                        Get.to(() => EventDetailScreen(eventId: eventId, userRole: "user"));
+                      } else {
+                        Get.snackbar("Lỗi", "Không tìm thấy thông tin chi tiết sự kiện.",
+                            backgroundColor: Colors.redAccent, colorText: Colors.white);
+                      }
+                    },
+                    icon: const Icon(Icons.info_outline, size: 18),
+                    label: const Text("Chi tiết", style: TextStyle(fontWeight: FontWeight.bold)),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: primaryAmethyst,
                       side: const BorderSide(color: primaryAmethyst, width: 1.2),
@@ -412,20 +421,30 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () => cancelTicket(regId),
-                    icon: const Icon(Icons.cancel_outlined, size: 18),
-                    label: const Text("Hủy vé", style: TextStyle(fontWeight: FontWeight.bold)),
+                    onPressed: () => showQrTicketDialog(ticket),
+                    icon: const Icon(Icons.qr_code_rounded, size: 18),
+                    label: const Text("Vé QR", style: TextStyle(fontWeight: FontWeight.bold)),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFEF4444).withValues(alpha: 0.1),
-                      foregroundColor: const Color(0xFFEF4444),
+                      backgroundColor: primaryAmethyst,
+                      foregroundColor: Colors.white,
                       elevation: 0,
-                      side: const BorderSide(color: Color(0xFFEF4444), width: 1.2),
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 8),
+            Center(
+              child: TextButton.icon(
+                onPressed: () => cancelTicket(regId),
+                icon: const Icon(Icons.cancel_outlined, size: 16, color: Color(0xFFEF4444)),
+                label: const Text("Hủy đăng ký vé", style: TextStyle(color: Color(0xFFEF4444), fontSize: 13, fontWeight: FontWeight.bold)),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                ),
+              ),
             ),
           ],
         ),

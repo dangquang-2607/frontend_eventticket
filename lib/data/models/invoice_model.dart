@@ -28,10 +28,10 @@ class Invoice {
       amount: (json['amount'] ?? 0.0).toDouble(),
       paymentMethod: json['paymentMethod'] ?? 'VietQR',
       paymentStatus: json['paymentStatus'] ?? 'Success',
-      issuedDate: DateTime.parse(json['issuedDate']),
+      issuedDate: DateTime.parse(json['issuedDate']).toLocal(),
       eventTitle: json['eventTitle'] ?? '',
       eventLocation: json['eventLocation'] ?? '',
-      eventStartTime: DateTime.parse(json['eventStartTime']),
+      eventStartTime: DateTime.parse(json['eventStartTime']).toLocal(),
     );
   }
 }

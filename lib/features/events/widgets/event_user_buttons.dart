@@ -21,6 +21,8 @@ class EventUserButtons extends StatefulWidget {
   /// true nếu sự kiện đã kết thúc (now > endTime)
   final bool isEventEnded;
 
+  final VoidCallback? onRegistrationChanged;
+
   const EventUserButtons({
     super.key,
     required this.eventId,
@@ -29,6 +31,7 @@ class EventUserButtons extends StatefulWidget {
     this.isRegistrationOpen = true,
     this.isAtCapacity = false,
     this.isEventEnded = false,
+    this.onRegistrationChanged,
   });
 
   @override
@@ -150,6 +153,7 @@ class _EventUserButtonsState extends State<EventUserButtons> {
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         setState(() => isRegistered = false);
+        widget.onRegistrationChanged?.call();
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("✅ Hủy đăng ký thành công")),
@@ -193,6 +197,7 @@ class _EventUserButtonsState extends State<EventUserButtons> {
         Get.to(() => PaymentSuccessScreen(eventTitle: widget.eventTitle))?.then(
           (_) {
             checkRegistration();
+            widget.onRegistrationChanged?.call();
           },
         );
       } else {
@@ -433,6 +438,7 @@ class _EventUserButtonsState extends State<EventUserButtons> {
               ),
             )?.then((_) {
               checkRegistration();
+              widget.onRegistrationChanged?.call();
             });
           } else {
             registerEventAndShowSuccess();

@@ -8,6 +8,8 @@ import '../../features/profile/screens/change_email_screen.dart';
 import '../../features/profile/screens/change_password_screen.dart';
 import '../../features/admin/screens/user_management_screen.dart';
 import '../../features/admin/screens/ticket_management_screen.dart';
+import '../../features/admin/screens/revenue_report_screen.dart';
+import '../../features/admin/screens/coupon_management_screen.dart';
 import '../../features/events/screens/all_events_screen.dart';
 import 'auth_middleware.dart';
 
@@ -21,6 +23,8 @@ class AppRoutes {
   static const changePassword = '/change-password';
   static const userManagement = '/user-management';
   static const ticketManagement = '/ticket-management';
+  static const revenueReport = '/revenue-report';
+  static const couponManagement = '/coupon-management';
   static const allEvents = '/all-events';
 }
 
@@ -72,6 +76,16 @@ class AppPages {
     GetPage(
       name: AppRoutes.ticketManagement,
       page: () => const TicketManagementScreen(),
+      middlewares: [AuthMiddleware(), RoleMiddleware()],
+    ),
+    GetPage(
+      name: AppRoutes.revenueReport,
+      page: () => const RevenueReportScreen(),
+      middlewares: [AuthMiddleware(), RoleMiddleware()],
+    ),
+    GetPage(
+      name: AppRoutes.couponManagement,
+      page: () => const CouponManagementScreen(),
       middlewares: [AuthMiddleware(), RoleMiddleware()],
     ),
   ];

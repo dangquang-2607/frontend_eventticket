@@ -6,6 +6,7 @@ import '../../../data/services/event_service.dart';
 import '../../../data/models/event_model.dart';
 import '../widgets/event_card.dart';
 import '../widgets/event_filter_sheet.dart';
+import 'event_detail_screen.dart';
 
 /// Màn hình xem tất cả sự kiện — GridView 2 cột + filter + pagination
 class AllEventsScreen extends StatefulWidget {
@@ -52,7 +53,7 @@ class _AllEventsScreenState extends State<AllEventsScreen> {
       final result = await EventService.getEvents();
       if (!mounted) return;
       setState(() {
-        _allEvents = result;
+        _allEvents = result.where((e) => e.computedStatus != 'Đã kết thúc').toList();
         _applyFilter();
         _isLoading = false;
       });
@@ -218,7 +219,12 @@ class _AllEventsScreenState extends State<AllEventsScreen> {
                                   delegate: SliverChildBuilderDelegate(
                                     (_, i) => EventCard(
                                       event: _paged[i],
-                                      onTap: () {},
+                                      onTap: () {
+                                        Get.to(() => EventDetailScreen(
+                                              eventId: _paged[i].id!,
+                                              userRole: 'user',
+                                            ));
+                                      },
                                     ),
                                     childCount: _paged.length,
                                   ),

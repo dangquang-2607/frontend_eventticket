@@ -31,8 +31,8 @@ class Event {
       title: json['title'],
       description: json['description'] ?? '',
       location: json['location'] ?? '',
-      startTime: DateTime.parse(json['startTime']),
-      endTime: DateTime.parse(json['endTime']),
+      startTime: DateTime.parse(json['startTime']).toLocal(),
+      endTime: DateTime.parse(json['endTime']).toLocal(),
       // Handle both field names from API: maxTickets or maxAttendees
       maxTickets: json['maxTickets'] ?? json['maxAttendees'] ?? 0,
       // Handle both field names from API: price or ticketPrice
@@ -74,13 +74,13 @@ class Event {
     return 'Đang diễn ra';
   }
 
-  /// [Ưu tiên 1] Sự kiện đã bắt đầu → khóa vĩnh viễn
+  /// [Ưu tiên 1] Sự kiện đã kết thúc → khóa vĩnh viễn
   /// [Ưu tiên 2] Số đã đăng ký >= số vé tối đa → khóa vĩnh viễn
   /// Admin không được mở lại khi bị lock vĩnh viễn.
   bool get isRegistrationPermanentlyLocked {
     final now = DateTime.now();
-    // P1: Sự kiện đã bắt đầu
-    if (now.isAfter(startTime)) return true;
+    // P1: Sự kiện đã kết thúc
+    if (now.isAfter(endTime)) return true;
     // P2: Hết vé (maxTickets > 0 để tránh lỗi khi sự kiện miễn phí không giới hạn)
     if (maxTickets > 0 && registeredTickets >= maxTickets) return true;
     return false;
@@ -95,8 +95,8 @@ class Event {
     startTime.minute,
   );
 
-  /// Thời điểm khóa vĩnh viễn đăng ký khi sự kiện bắt đầu.
-  DateTime get registrationPermanentCloseAt => startTime;
+  /// Thời điểm khóa vĩnh viễn đăng ký khi sự kiện kết thúc.
+  DateTime get registrationPermanentCloseAt => endTime;
 
   /// [Ưu tiên 3] Đang trong cửa sổ tự động đóng (2 tháng trước start)
   /// nhưng chưa bị lock vĩnh viễn — admin vẫn có thể mở lại.

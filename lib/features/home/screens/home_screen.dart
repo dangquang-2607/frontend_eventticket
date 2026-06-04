@@ -147,7 +147,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
       if (!mounted) return;
       setState(() {
-        events = result;
+        events = result.where((e) => e.computedStatus != 'Đã kết thúc').toList();
         _applyFiltersAndSearch();
         isLoading = false;
       });
@@ -332,26 +332,48 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (userRole.toLowerCase() == "organizer") ...[
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    child: Column(
                       children: [
-                        _buildSaaSAction(
-                          icon: Icons.confirmation_number_outlined,
-                          label: "Quản lý vé",
-                          color: AppColors.primary,
-                          onTap: () => Get.toNamed(AppRoutes.ticketManagement),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            _buildSaaSAction(
+                              icon: Icons.confirmation_number_outlined,
+                              label: "Quản lý vé",
+                              color: AppColors.primary,
+                              onTap: () => Get.toNamed(AppRoutes.ticketManagement),
+                            ),
+                            _buildSaaSAction(
+                              icon: Icons.people_outline_rounded,
+                              label: "Quản lý User",
+                              color: AppColors.primaryDark,
+                              onTap: () => Get.toNamed(AppRoutes.userManagement),
+                            ),
+                            _buildSaaSAction(
+                              icon: Icons.event_note_outlined,
+                              label: "Sự kiện của tôi",
+                              color: const Color(0xFF0D9488),
+                              onTap: () => Get.toNamed(AppRoutes.events),
+                            ),
+                          ],
                         ),
-                        _buildSaaSAction(
-                          icon: Icons.people_outline_rounded,
-                          label: "Quản lý User",
-                          color: AppColors.primaryDark,
-                          onTap: () => Get.toNamed(AppRoutes.userManagement),
-                        ),
-                        _buildSaaSAction(
-                          icon: Icons.event_note_outlined,
-                          label: "Sự kiện của tôi",
-                          color: const Color(0xFF0D9488),
-                          onTap: () => Get.toNamed(AppRoutes.events),
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            _buildSaaSAction(
+                              icon: Icons.bar_chart_rounded,
+                              label: "Doanh thu",
+                              color: Colors.orange,
+                              onTap: () => Get.toNamed(AppRoutes.revenueReport),
+                            ),
+                            _buildSaaSAction(
+                              icon: Icons.local_offer_outlined,
+                              label: "Mã giảm giá",
+                              color: Colors.purple,
+                              onTap: () => Get.toNamed(AppRoutes.couponManagement),
+                            ),
+                          ],
                         ),
                       ],
                     ),

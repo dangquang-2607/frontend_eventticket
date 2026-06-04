@@ -153,8 +153,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         id: widget.eventId,
         title: title,
         location: location,
-        startTime: DateTime.parse(start),
-        endTime: DateTime.parse(end),
+        startTime: DateTime.parse(start).toLocal(),
+        endTime: DateTime.parse(end).toLocal(),
         description: desc,
         maxTickets: maxTickets,
         price: price,
@@ -258,10 +258,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     // Checkbox thủ công — kết hợp với ưu tiên P1/P2 khi lưu
     bool isRegistrationOpen = event?['isRegistrationOpen'] ?? false;
     DateTime? startTime = event?['startTime'] != null
-        ? DateTime.parse(event!['startTime'])
+        ? DateTime.parse(event!['startTime']).toLocal()
         : null;
     DateTime? endTime = event?['endTime'] != null
-        ? DateTime.parse(event!['endTime'])
+        ? DateTime.parse(event!['endTime']).toLocal()
         : null;
 
     await showDialog(
@@ -687,7 +687,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   String _formatDateTime(dynamic dateTime) {
     if (dateTime == null) return 'N/A';
     try {
-      final dt = dateTime is String ? DateTime.parse(dateTime) : dateTime;
+      final dt = (dateTime is String ? DateTime.parse(dateTime) : dateTime).toLocal();
       final formatter = DateFormat('dd/MM/yyyy HH:mm');
       return formatter.format(dt);
     } catch (e) {
@@ -712,8 +712,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   String _computedStatus() {
     if (event == null) return 'N/A';
     try {
-      final start = DateTime.parse(event!['startTime'] as String);
-      final end = DateTime.parse(event!['endTime'] as String);
+      final start = DateTime.parse(event!['startTime'] as String).toLocal();
+      final end = DateTime.parse(event!['endTime'] as String).toLocal();
       final now = DateTime.now();
       if (now.isBefore(start)) return 'Sắp diễn ra';
       if (now.isAfter(end)) return 'Đã kết thúc';
@@ -733,12 +733,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   int get _maxAttendees =>
       (event?['maxAttendees'] ?? event?['maxTickets'] ?? 0) as int;
 
-  /// [P1] Đóng vĩnh viễn nếu sự kiện đã bắt đầu
+  /// [P1] Đóng vĩnh viễn nếu sự kiện đã kết thúc
   bool _isLockedByTime() {
     if (event == null) return false;
     try {
-      final start = DateTime.parse(event!['startTime'] as String);
-      return DateTime.now().isAfter(start);
+      final end = DateTime.parse(event!['endTime'] as String).toLocal();
+      return DateTime.now().isAfter(end);
     } catch (_) {
       return false;
     }
@@ -750,10 +750,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     return _maxAttendees > 0 && _registeredCount >= _maxAttendees;
   }
 
-  /// Trả về trạng thái khóa vĩnh viễn kèm lý do (dùng để disable checkbox)
   ({bool locked, String reason}) _registrationLockInfo() {
     if (_isLockedByTime()) {
-      return (locked: true, reason: 'Đã đến thời hạn đóng đăng ký vĩnh viễn');
+      return (locked: true, reason: 'Sự kiện đã kết thúc');
     }
     if (_isAtCapacity()) {
       return (locked: true, reason: 'Sự kiện đã đủ số lượng vé');
@@ -1132,6 +1131,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             isRegistrationOpen: _computedIsRegistrationOpen(),
                             isAtCapacity: _isAtCapacity(),
                             isEventEnded: _computedStatus() == 'Đã kết thúc',
+                            onRegistrationChanged: fetchEventDetail,
                           ),
                       ],
                     ),
