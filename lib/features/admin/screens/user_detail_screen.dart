@@ -4,6 +4,7 @@ import 'package:get_storage/get_storage.dart';
 import '../../../data/services/admin_service.dart';
 import '../../../data/api/api_client.dart';
 import '../../../data/models/user_model.dart';
+import 'package:event_ticket_app/core/utils/snackbar_util.dart';
 
 // UserDetailScreen — full CRUD detail view for a single user
 
@@ -162,24 +163,24 @@ class _UserDetailScreenState extends State<UserDetailScreen>
         _user = _user.copyWith(isLocked: !_user.isLocked);
         _isTogglingLock = false;
       });
-      Get.snackbar(
+      SnackbarUtil.show( 
         'Đã thực hiện',
         _user.isLocked
             ? 'Đã khóa tài khoản ${_user.userName}'
             : 'Đã mở khóa tài khoản ${_user.userName}',
         backgroundColor: _user.isLocked ? Colors.orange : Colors.green,
         colorText: Colors.white,
-        snackPosition: SnackPosition.BOTTOM,
+        
         margin: const EdgeInsets.all(16),
       );
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _isTogglingLock = false);
-      Get.snackbar('Lỗi', e.message);
+      SnackbarUtil.show( 'Lỗi', e.message);
     } catch (_) {
       if (!mounted) return;
       setState(() => _isTogglingLock = false);
-      Get.snackbar('Lỗi', 'Không thể thay đổi trạng thái tài khoản.');
+      SnackbarUtil.show( 'Lỗi', 'Không thể thay đổi trạng thái tài khoản.');
     }
   }
 
@@ -192,22 +193,22 @@ class _UserDetailScreenState extends State<UserDetailScreen>
         _user = _user.copyWith(role: newRole);
         _isUpdatingRole = false;
       });
-      Get.snackbar(
+      SnackbarUtil.show( 
         'Đã cập nhật',
         'Vai trò đã đổi thành $newRole',
         backgroundColor: Colors.deepPurple,
         colorText: Colors.white,
-        snackPosition: SnackPosition.BOTTOM,
+        
         margin: const EdgeInsets.all(16),
       );
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _isUpdatingRole = false);
-      Get.snackbar('Lỗi', e.message);
+      SnackbarUtil.show( 'Lỗi', e.message);
     } catch (_) {
       if (!mounted) return;
       setState(() => _isUpdatingRole = false);
-      Get.snackbar('Lỗi', 'Không thể cập nhật vai trò.');
+      SnackbarUtil.show( 'Lỗi', 'Không thể cập nhật vai trò.');
     }
   }
 
@@ -227,22 +228,22 @@ class _UserDetailScreenState extends State<UserDetailScreen>
         _user = _user.copyWith(userName: userName, email: email);
         _isUpdatingInfo = false;
       });
-      Get.snackbar(
+      SnackbarUtil.show( 
         'Đã cập nhật',
         'Thông tin tài khoản đã được cập nhật',
         backgroundColor: Colors.deepPurple,
         colorText: Colors.white,
-        snackPosition: SnackPosition.BOTTOM,
+        
         margin: const EdgeInsets.all(16),
       );
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _isUpdatingInfo = false);
-      Get.snackbar('Lỗi', e.message);
+      SnackbarUtil.show( 'Lỗi', e.message);
     } catch (_) {
       if (!mounted) return;
       setState(() => _isUpdatingInfo = false);
-      Get.snackbar('Lỗi', 'Không thể cập nhật thông tin.');
+      SnackbarUtil.show( 'Lỗi', 'Không thể cập nhật thông tin.');
     }
   }
 
@@ -361,11 +362,11 @@ class _UserDetailScreenState extends State<UserDetailScreen>
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _isDeleting = false);
-      Get.snackbar('Lỗi', e.message);
+      SnackbarUtil.show( 'Lỗi', e.message);
     } catch (_) {
       if (!mounted) return;
       setState(() => _isDeleting = false);
-      Get.snackbar('Lỗi', 'Không thể xóa tài khoản.');
+      SnackbarUtil.show( 'Lỗi', 'Không thể xóa tài khoản.');
     }
   }
 
@@ -1000,11 +1001,12 @@ class _UserDetailScreenState extends State<UserDetailScreen>
         child: Column(
           children: [
             // ── TOP: calendar block + event info ──
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Calendar date block (bên trái)
-                Container(
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Calendar date block (bên trái)
+                  Container(
                   width: 72,
                   color: accentColor,
                   padding: const EdgeInsets.symmetric(vertical: 18),
@@ -1090,6 +1092,7 @@ class _UserDetailScreenState extends State<UserDetailScreen>
                   ),
                 ),
               ],
+            ),
             ),
             // ── BOTTOM: registration info strip ──
             Container(

@@ -7,6 +7,7 @@ import '../../../data/models/ticket_type_model.dart';
 import '../../../data/models/ticket_model.dart';
 import '../../../data/services/event_service.dart';
 import '../../../data/services/ticket_service.dart';
+import 'package:event_ticket_app/core/utils/snackbar_util.dart';
 
 class TicketManagementScreen extends StatefulWidget {
   const TicketManagementScreen({super.key});
@@ -184,10 +185,10 @@ class _TicketManagementScreenState extends State<TicketManagementScreen>
 
   void _showCreateTicketTypeDialog() {
     if (_selectedEvent == null) {
-      Get.snackbar(
+      SnackbarUtil.show( 
         'Lưu ý',
         'Vui lòng chọn sự kiện trước.',
-        snackPosition: SnackPosition.BOTTOM,
+        
       );
       return;
     }
@@ -272,19 +273,19 @@ class _TicketManagementScreenState extends State<TicketManagementScreen>
                         );
                         if (!mounted) return;
                         setState(() => _ticketTypes.add(created));
-                        Get.snackbar(
+                        SnackbarUtil.show( 
                           'Thành công',
                           'Đã thêm loại vé mới.',
                           backgroundColor: Colors.green,
                           colorText: Colors.white,
-                          snackPosition: SnackPosition.BOTTOM,
+                          
                           margin: const EdgeInsets.all(16),
                         );
                       } on ApiException catch (e) {
-                        Get.snackbar(
+                        SnackbarUtil.show( 
                           'Lỗi',
                           e.message,
-                          snackPosition: SnackPosition.BOTTOM,
+                          
                         );
                       }
                     },
@@ -383,19 +384,19 @@ class _TicketManagementScreenState extends State<TicketManagementScreen>
                           );
                           if (i != -1) _ticketTypes[i] = updated;
                         });
-                        Get.snackbar(
+                        SnackbarUtil.show( 
                           'Thành công',
                           'Đã cập nhật loại vé.',
                           backgroundColor: Colors.green,
                           colorText: Colors.white,
-                          snackPosition: SnackPosition.BOTTOM,
+                          
                           margin: const EdgeInsets.all(16),
                         );
                       } on ApiException catch (e) {
-                        Get.snackbar(
+                        SnackbarUtil.show( 
                           'Lỗi',
                           e.message,
-                          snackPosition: SnackPosition.BOTTOM,
+                          
                         );
                       }
                     },
@@ -453,19 +454,19 @@ class _TicketManagementScreenState extends State<TicketManagementScreen>
                 await TicketService.deleteTicketType(tt.id);
                 if (!mounted) return;
                 setState(() => _ticketTypes.removeWhere((t) => t.id == tt.id));
-                Get.snackbar(
+                SnackbarUtil.show( 
                   'Đã xóa',
                   'Loại vé đã được xóa.',
                   backgroundColor: Colors.red,
                   colorText: Colors.white,
-                  snackPosition: SnackPosition.BOTTOM,
+                  
                   margin: const EdgeInsets.all(16),
                 );
               } on ApiException catch (e) {
-                Get.snackbar(
+                SnackbarUtil.show( 
                   'Lỗi',
                   e.message,
-                  snackPosition: SnackPosition.BOTTOM,
+                  
                 );
               }
             },
@@ -484,10 +485,10 @@ class _TicketManagementScreenState extends State<TicketManagementScreen>
 
   void _showCreateTicketDialog() {
     if (_selectedEvent == null) {
-      Get.snackbar(
+      SnackbarUtil.show( 
         'Lưu ý',
         'Vui lòng chọn sự kiện trước.',
-        snackPosition: SnackPosition.BOTTOM,
+        
       );
       return;
     }
@@ -587,10 +588,10 @@ class _TicketManagementScreenState extends State<TicketManagementScreen>
                   : () async {
                       if (!formKey.currentState!.validate()) return;
                       if (endDate.isBefore(startDate)) {
-                        Get.snackbar(
+                        SnackbarUtil.show( 
                           'Lỗi',
                           'Ngày kết thúc phải sau ngày bắt đầu.',
-                          snackPosition: SnackPosition.BOTTOM,
+                          
                         );
                         return;
                       }
@@ -609,19 +610,19 @@ class _TicketManagementScreenState extends State<TicketManagementScreen>
                         );
                         if (!mounted) return;
                         setState(() => _tickets.add(created));
-                        Get.snackbar(
+                        SnackbarUtil.show( 
                           'Thành công',
                           'Đã thêm vé mới.',
                           backgroundColor: Colors.green,
                           colorText: Colors.white,
-                          snackPosition: SnackPosition.BOTTOM,
+                          
                           margin: const EdgeInsets.all(16),
                         );
                       } on ApiException catch (e) {
-                        Get.snackbar(
+                        SnackbarUtil.show( 
                           'Lỗi',
                           e.message,
-                          snackPosition: SnackPosition.BOTTOM,
+                          
                         );
                       }
                     },
@@ -731,10 +732,10 @@ class _TicketManagementScreenState extends State<TicketManagementScreen>
                   : () async {
                       if (!formKey.currentState!.validate()) return;
                       if (endDate.isBefore(startDate)) {
-                        Get.snackbar(
+                        SnackbarUtil.show( 
                           'Lỗi',
                           'Ngày kết thúc phải sau ngày bắt đầu.',
-                          snackPosition: SnackPosition.BOTTOM,
+                          
                         );
                         return;
                       }
@@ -758,19 +759,19 @@ class _TicketManagementScreenState extends State<TicketManagementScreen>
                           );
                           if (i != -1) _tickets[i] = updated;
                         });
-                        Get.snackbar(
+                        SnackbarUtil.show( 
                           'Thành công',
                           'Đã cập nhật vé.',
                           backgroundColor: Colors.green,
                           colorText: Colors.white,
-                          snackPosition: SnackPosition.BOTTOM,
+                          
                           margin: const EdgeInsets.all(16),
                         );
                       } on ApiException catch (e) {
-                        Get.snackbar(
+                        SnackbarUtil.show( 
                           'Lỗi',
                           e.message,
-                          snackPosition: SnackPosition.BOTTOM,
+                          
                         );
                       }
                     },
@@ -792,16 +793,16 @@ class _TicketManagementScreenState extends State<TicketManagementScreen>
         final i = _tickets.indexWhere((t) => t.id == ticket.id);
         if (i != -1) _tickets[i] = updated;
       });
-      Get.snackbar(
+      SnackbarUtil.show( 
         'Đã cập nhật',
         updated.isActive ? 'Vé đang mở bán.' : 'Đã tắt bán vé.',
         backgroundColor: updated.isActive ? Colors.green : Colors.orange,
         colorText: Colors.white,
-        snackPosition: SnackPosition.BOTTOM,
+        
         margin: const EdgeInsets.all(16),
       );
     } on ApiException catch (e) {
-      Get.snackbar('Lỗi', e.message, snackPosition: SnackPosition.BOTTOM);
+      SnackbarUtil.show( 'Lỗi', e.message, );
     }
   }
 
@@ -846,19 +847,19 @@ class _TicketManagementScreenState extends State<TicketManagementScreen>
                 await TicketService.deleteTicket(ticket.id);
                 if (!mounted) return;
                 setState(() => _tickets.removeWhere((t) => t.id == ticket.id));
-                Get.snackbar(
+                SnackbarUtil.show( 
                   'Đã xóa',
                   'Vé đã được xóa.',
                   backgroundColor: Colors.red,
                   colorText: Colors.white,
-                  snackPosition: SnackPosition.BOTTOM,
+                  
                   margin: const EdgeInsets.all(16),
                 );
               } on ApiException catch (e) {
-                Get.snackbar(
+                SnackbarUtil.show( 
                   'Lỗi',
                   e.message,
-                  snackPosition: SnackPosition.BOTTOM,
+                  
                 );
               }
             },

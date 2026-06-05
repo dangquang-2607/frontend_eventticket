@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:http/http.dart' as http;
 import '../../core/routes/app_routes.dart';
+import 'package:event_ticket_app/core/utils/snackbar_util.dart';
 
 /// API Client trung tâm — xử lý:
 /// - Tự động đính kèm Authorization header
@@ -138,10 +139,10 @@ class ApiClient {
 
     if (Get.currentRoute != AppRoutes.login) {
       Get.offAllNamed(AppRoutes.login);
-      Get.snackbar(
+      SnackbarUtil.show( 
         "Hết phiên đăng nhập",
         "Vui lòng đăng nhập lại để tiếp tục.",
-        snackPosition: SnackPosition.BOTTOM,
+        
       );
     }
   }

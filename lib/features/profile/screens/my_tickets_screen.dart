@@ -5,7 +5,8 @@ import 'package:get_storage/get_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import '../../../core/constants/api_constants.dart';
-import '../../events/screens/event_detail_screen.dart';
+import 'ticket_personal_info_screen.dart';
+import 'package:event_ticket_app/core/utils/snackbar_util.dart';
 
 class MyTicketsScreen extends StatefulWidget {
   final bool showBackButton;
@@ -56,13 +57,21 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
         });
       } else {
         setState(() => isLoading = false);
-        Get.snackbar("Lỗi", "Không thể tải danh sách vé: ${response.statusCode}",
-            backgroundColor: Colors.redAccent, colorText: Colors.white);
+        SnackbarUtil.show( 
+          "Lỗi",
+          "Không thể tải danh sách vé: ${response.statusCode}",
+          backgroundColor: Colors.redAccent,
+          colorText: Colors.white,
+        );
       }
     } catch (e) {
       setState(() => isLoading = false);
-      Get.snackbar("Lỗi", "Lỗi mạng hoặc máy chủ: $e",
-          backgroundColor: Colors.redAccent, colorText: Colors.white);
+      SnackbarUtil.show( 
+        "Lỗi",
+        "Lỗi mạng hoặc máy chủ: $e",
+        backgroundColor: Colors.redAccent,
+        colorText: Colors.white,
+      );
     }
   }
 
@@ -76,9 +85,16 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
         ),
         title: const Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: Color(0xFFEF4444), size: 28),
+            Icon(
+              Icons.warning_amber_rounded,
+              color: Color(0xFFEF4444),
+              size: 28,
+            ),
             SizedBox(width: 8),
-            Text("Hủy đăng ký vé?", style: TextStyle(color: textPrimary, fontWeight: FontWeight.bold)),
+            Text(
+              "Hủy đăng ký vé?",
+              style: TextStyle(color: textPrimary, fontWeight: FontWeight.bold),
+            ),
           ],
         ),
         content: const Text(
@@ -88,14 +104,19 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
         actions: [
           TextButton(
             onPressed: () => Get.back(result: false),
-            child: const Text("Quay lại", style: TextStyle(color: textSecondary)),
+            child: const Text(
+              "Quay lại",
+              style: TextStyle(color: textSecondary),
+            ),
           ),
           ElevatedButton(
             onPressed: () => Get.back(result: true),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFEF4444),
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             child: const Text("Hủy vé"),
           ),
@@ -110,7 +131,9 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
       final box = GetStorage();
       final token = box.read("accessToken");
 
-      final url = Uri.parse("${AppConstants.registrationsEndpoint}/cancel-registration/$registrationId");
+      final url = Uri.parse(
+        "${AppConstants.registrationsEndpoint}/cancel-registration/$registrationId",
+      );
       final response = await http.delete(
         url,
         headers: {
@@ -120,32 +143,48 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
       );
 
       if (response.statusCode == 200 || response.statusCode == 204) {
-        Get.snackbar("Thành công", "Đã hủy đăng ký sự kiện thành công.",
-            backgroundColor: Colors.green, colorText: Colors.white);
+        SnackbarUtil.show( 
+          "Thành công",
+          "Đã hủy đăng ký sự kiện thành công.",
+          backgroundColor: Colors.green,
+          colorText: Colors.white,
+        );
         fetchMyTickets();
       } else {
         setState(() => isLoading = false);
-        Get.snackbar("Lỗi", "Không thể hủy vé: Lỗi ${response.statusCode}",
-            backgroundColor: Colors.redAccent, colorText: Colors.white);
+        SnackbarUtil.show( 
+          "Lỗi",
+          "Không thể hủy vé: Lỗi ${response.statusCode}",
+          backgroundColor: Colors.redAccent,
+          colorText: Colors.white,
+        );
       }
     } catch (e) {
       setState(() => isLoading = false);
-      Get.snackbar("Lỗi", "Lỗi kết nối mạng: $e",
-          backgroundColor: Colors.redAccent, colorText: Colors.white);
+      SnackbarUtil.show( 
+        "Lỗi",
+        "Lỗi kết nối mạng: $e",
+        backgroundColor: Colors.redAccent,
+        colorText: Colors.white,
+      );
     }
   }
 
   void showQrTicketDialog(Map<String, dynamic> ticket) {
     final regId = ticket["registrationId"];
     final title = ticket["eventTitle"] ?? "Sự kiện";
-    final qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=TICKET_REG_ID_$regId";
+    final qrUrl =
+        "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=TICKET_REG_ID_$regId";
 
     Get.dialog(
       Dialog(
         backgroundColor: cardColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
-          side: BorderSide(color: primaryAmethyst.withValues(alpha: 0.3), width: 1.5),
+          side: BorderSide(
+            color: primaryAmethyst.withValues(alpha: 0.3),
+            width: 1.5,
+          ),
         ),
         child: Container(
           padding: const EdgeInsets.all(24),
@@ -155,12 +194,20 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: textPrimary),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: textPrimary,
+                ),
               ),
               const SizedBox(height: 8),
               Text(
                 "Mã vé: #TICKET-$regId",
-                style: const TextStyle(fontSize: 14, color: primaryAmethyst, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: primaryAmethyst,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               const SizedBox(height: 24),
               // White Card container for QR code scanning stability
@@ -174,7 +221,7 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
                       color: primaryAmethyst.withValues(alpha: 0.1),
                       blurRadius: 12,
                       spreadRadius: 2,
-                    )
+                    ),
                   ],
                 ),
                 child: ClipRRect(
@@ -188,14 +235,24 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
                       return const SizedBox(
                         height: 180,
                         width: 180,
-                        child: Center(child: CircularProgressIndicator(color: primaryAmethyst)),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: primaryAmethyst,
+                          ),
+                        ),
                       );
                     },
                     errorBuilder: (context, error, stackTrace) {
                       return const SizedBox(
                         height: 180,
                         width: 180,
-                        child: Center(child: Icon(Icons.qr_code, size: 80, color: Colors.grey)),
+                        child: Center(
+                          child: Icon(
+                            Icons.qr_code,
+                            size: 80,
+                            color: Colors.grey,
+                          ),
+                        ),
                       );
                     },
                   ),
@@ -216,12 +273,17 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primaryAmethyst,
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     elevation: 0,
                   ),
-                  child: const Text("Đóng", style: TextStyle(fontWeight: FontWeight.bold)),
+                  child: const Text(
+                    "Đóng",
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                 ),
-              )
+              ),
             ],
           ),
         ),
@@ -256,27 +318,36 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
             : null,
         title: const Text(
           "Vé của tôi 🎟️",
-          style: TextStyle(color: textPrimary, fontWeight: FontWeight.bold, fontSize: 18),
+          style: TextStyle(
+            color: textPrimary,
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+          ),
         ),
         centerTitle: true,
       ),
       body: isLoading
-          ? const Center(child: CircularProgressIndicator(color: primaryAmethyst))
+          ? const Center(
+              child: CircularProgressIndicator(color: primaryAmethyst),
+            )
           : tickets.isEmpty
-              ? _buildEmptyState()
-              : RefreshIndicator(
-                  onRefresh: fetchMyTickets,
-                  color: primaryAmethyst,
-                  backgroundColor: cardColor,
-                  child: ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    itemCount: tickets.length,
-                    itemBuilder: (context, index) {
-                      final ticket = tickets[index];
-                      return _buildTicketCard(ticket);
-                    },
-                  ),
+          ? _buildEmptyState()
+          : RefreshIndicator(
+              onRefresh: fetchMyTickets,
+              color: primaryAmethyst,
+              backgroundColor: cardColor,
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
                 ),
+                itemCount: tickets.length,
+                itemBuilder: (context, index) {
+                  final ticket = tickets[index];
+                  return _buildTicketCard(ticket);
+                },
+              ),
+            ),
     );
   }
 
@@ -287,11 +358,19 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.confirmation_number_outlined, size: 80, color: textSecondary.withValues(alpha: 0.3)),
+            Icon(
+              Icons.confirmation_number_outlined,
+              size: 80,
+              color: textSecondary.withValues(alpha: 0.3),
+            ),
             const SizedBox(height: 20),
             const Text(
               "Bạn chưa đăng ký vé nào!",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: textPrimary),
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: textPrimary,
+              ),
             ),
             const SizedBox(height: 8),
             const Text(
@@ -305,11 +384,19 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryAmethyst,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 28,
+                  vertical: 14,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24),
+                ),
                 elevation: 0,
               ),
-              child: const Text("Khám phá sự kiện", style: TextStyle(fontWeight: FontWeight.bold)),
+              child: const Text(
+                "Khám phá sự kiện",
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
           ],
         ),
@@ -335,7 +422,7 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
             color: const Color(0xFF0F172A).withValues(alpha: 0.03),
             blurRadius: 10,
             offset: const Offset(0, 4),
-          )
+          ),
         ],
       ),
       child: Padding(
@@ -349,21 +436,32 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
                 Expanded(
                   child: Text(
                     title,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textPrimary),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: textPrimary,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: primaryAmethyst.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
                     status,
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: primaryAmethyst),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: primaryAmethyst,
+                    ),
                   ),
                 ),
               ],
@@ -371,7 +469,11 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
             const Divider(height: 24, color: borderColor),
             Row(
               children: [
-                const Icon(Icons.location_on_outlined, size: 16, color: primaryAmethyst),
+                const Icon(
+                  Icons.location_on_outlined,
+                  size: 16,
+                  color: primaryAmethyst,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -386,7 +488,11 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
             const SizedBox(height: 8),
             Row(
               children: [
-                const Icon(Icons.access_time_rounded, size: 16, color: accentTeal),
+                const Icon(
+                  Icons.access_time_rounded,
+                  size: 16,
+                  color: accentTeal,
+                ),
                 const SizedBox(width: 8),
                 Text(
                   startTime,
@@ -402,19 +508,31 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
                     onPressed: () {
                       final eventId = ticket["eventId"];
                       if (eventId != null) {
-                        Get.to(() => EventDetailScreen(eventId: eventId, userRole: "user"));
+                        Get.to(() => TicketPersonalInfoScreen(ticket: ticket));
                       } else {
-                        Get.snackbar("Lỗi", "Không tìm thấy thông tin chi tiết sự kiện.",
-                            backgroundColor: Colors.redAccent, colorText: Colors.white);
+                        SnackbarUtil.show( 
+                          "Lỗi",
+                          "Không tìm thấy thông tin chi tiết sự kiện.",
+                          backgroundColor: Colors.redAccent,
+                          colorText: Colors.white,
+                        );
                       }
                     },
                     icon: const Icon(Icons.info_outline, size: 18),
-                    label: const Text("Chi tiết", style: TextStyle(fontWeight: FontWeight.bold)),
+                    label: const Text(
+                      "Chi tiết",
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: primaryAmethyst,
-                      side: const BorderSide(color: primaryAmethyst, width: 1.2),
+                      side: const BorderSide(
+                        color: primaryAmethyst,
+                        width: 1.2,
+                      ),
                       padding: const EdgeInsets.symmetric(vertical: 10),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
                   ),
                 ),
@@ -423,13 +541,18 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
                   child: ElevatedButton.icon(
                     onPressed: () => showQrTicketDialog(ticket),
                     icon: const Icon(Icons.qr_code_rounded, size: 18),
-                    label: const Text("Vé QR", style: TextStyle(fontWeight: FontWeight.bold)),
+                    label: const Text(
+                      "Vé QR",
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: primaryAmethyst,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(vertical: 10),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
                   ),
                 ),
@@ -439,10 +562,24 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
             Center(
               child: TextButton.icon(
                 onPressed: () => cancelTicket(regId),
-                icon: const Icon(Icons.cancel_outlined, size: 16, color: Color(0xFFEF4444)),
-                label: const Text("Hủy đăng ký vé", style: TextStyle(color: Color(0xFFEF4444), fontSize: 13, fontWeight: FontWeight.bold)),
+                icon: const Icon(
+                  Icons.cancel_outlined,
+                  size: 16,
+                  color: Color(0xFFEF4444),
+                ),
+                label: const Text(
+                  "Hủy đăng ký vé",
+                  style: TextStyle(
+                    color: Color(0xFFEF4444),
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                 ),
               ),
             ),

@@ -11,6 +11,7 @@ import '../../../data/controllers/favorite_controller.dart';
 import '../../../data/controllers/user_controller.dart';
 import '../../events/screens/event_detail_screen.dart';
 import '../../events/screens/all_events_screen.dart';
+import 'package:event_ticket_app/core/utils/snackbar_util.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -119,34 +120,34 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
 
       if (!success) {
-        Get.snackbar(
+        SnackbarUtil.show( 
           "Thất bại",
           "Không thể cập nhật danh sách yêu thích. Vui lòng thử lại.",
           backgroundColor: Colors.redAccent,
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
+          
           duration: const Duration(seconds: 2),
         );
       } else {
         final actionText = wasFavorite ? "bỏ yêu thích" : "thêm vào yêu thích";
-        Get.snackbar(
+        SnackbarUtil.show( 
           "Thành công",
           "Đã $actionText: ${event.title}",
           backgroundColor: AppColors.primary,
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
+          
           duration: const Duration(seconds: 2),
         );
       }
     } catch (e) {
       if (!mounted) return;
       debugPrint('[HomeScreen] _handleFavoriteToggle() error: $e');
-      Get.snackbar(
+      SnackbarUtil.show( 
         "Lỗi",
         "Có lỗi xảy ra: $e",
         backgroundColor: Colors.redAccent,
         colorText: Colors.white,
-        snackPosition: SnackPosition.BOTTOM,
+        
         duration: const Duration(seconds: 2),
       );
     }
@@ -169,7 +170,7 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => isLoading = false);
-      Get.snackbar(
+      SnackbarUtil.show( 
         "Lỗi",
         "Có lỗi xảy ra khi tải dữ liệu: $e",
         backgroundColor: Colors.redAccent,
@@ -517,7 +518,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           mainAxisSpacing: 12,
                           childAspectRatio: 0.61,
                         ),
-                    itemCount: filteredEvents.length,
+                    itemCount: filteredEvents.length > 6 ? 6 : filteredEvents.length,
                     itemBuilder: (context, index) {
                       return _buildSaaSNormalGridCard(filteredEvents[index]);
                     },
@@ -862,15 +863,15 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             ),
                           Container(
-                            padding: const EdgeInsets.all(5),
+                            padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: AppColors.bookingBlueDark,
+                              color: AppColors.primary,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: const Icon(
-                              Icons.confirmation_number_outlined,
+                              Icons.local_activity_outlined,
                               color: Colors.white,
-                              size: 13,
+                              size: 14,
                             ),
                           ),
                         ],

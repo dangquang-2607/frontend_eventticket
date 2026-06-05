@@ -7,6 +7,7 @@ import '../../../data/models/event_model.dart';
 import '../widgets/event_card.dart';
 import '../widgets/event_filter_sheet.dart';
 import 'event_detail_screen.dart';
+import 'package:event_ticket_app/core/utils/snackbar_util.dart';
 
 /// Màn hình xem tất cả sự kiện — GridView 2 cột + filter + pagination
 class AllEventsScreen extends StatefulWidget {
@@ -60,10 +61,10 @@ class _AllEventsScreenState extends State<AllEventsScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);
-      Get.snackbar(
+      SnackbarUtil.show( 
         'Lỗi',
         'Không thể tải sự kiện: $e',
-        snackPosition: SnackPosition.BOTTOM,
+        
       );
     }
   }

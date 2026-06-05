@@ -5,6 +5,10 @@ import '../services/profile_service.dart';
 /// Controller reactive cho thông tin người dùng.
 /// Tất cả màn hình dùng [email], [userName], [role] sẽ tự cập nhật
 /// khi gọi [loadProfile()].
+///
+/// Lưu ý: [loadProfile()] không được gọi tự động khi khởi tạo vì
+/// controller khởi động trước khi login (chưa có token). Cần gọi
+/// tường minh sau khi login và khi vào tab Profile.
 class UserController extends GetxController {
   // ── Observable state ────────────────────────────────────────────────────
   final RxString email = ''.obs;
@@ -12,13 +16,6 @@ class UserController extends GetxController {
   final RxString role = ''.obs;
   final RxBool isLoading = false.obs;
   final RxBool hasError = false.obs;
-
-  @override
-  void onInit() {
-    super.onInit();
-    // Không tự load ở đây vì controller khởi động trước khi login (chưa có token).
-    // loadProfile() sẽ được gọi tường minh: sau login và khi vào tab Profile.
-  }
 
   /// Tải thông tin profile từ API và cập nhật state reactive.
   Future<void> loadProfile() async {

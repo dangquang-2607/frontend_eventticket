@@ -5,6 +5,7 @@ import '../../../data/services/admin_service.dart';
 import '../../../data/models/user_model.dart';
 import '../../../data/api/api_client.dart';
 import 'user_detail_screen.dart';
+import 'package:event_ticket_app/core/utils/snackbar_util.dart';
 
 class UserManagementScreen extends StatefulWidget {
   const UserManagementScreen({super.key});
@@ -138,24 +139,24 @@ class _UserManagementScreenState extends State<UserManagementScreen>
         if (i != -1) _allUsers[i] = updated;
         _applyFilter();
       });
-      Get.snackbar(
+      SnackbarUtil.show( 
         'Đã thực hiện',
         updated.isLocked
             ? 'Đã khóa tài khoản ${user.userName}'
             : 'Đã mở khóa tài khoản ${user.userName}',
         backgroundColor: updated.isLocked ? Colors.orange : Colors.green,
         colorText: Colors.white,
-        snackPosition: SnackPosition.BOTTOM,
+        
         margin: const EdgeInsets.all(16),
       );
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _processingIds.remove(user.userId));
-      Get.snackbar('Lỗi', e.message);
+      SnackbarUtil.show( 'Lỗi', e.message);
     } catch (_) {
       if (!mounted) return;
       setState(() => _processingIds.remove(user.userId));
-      Get.snackbar('Lỗi', 'Không thể thay đổi trạng thái tài khoản.');
+      SnackbarUtil.show( 'Lỗi', 'Không thể thay đổi trạng thái tài khoản.');
     }
   }
 
@@ -326,20 +327,20 @@ class _UserManagementScreenState extends State<UserManagementScreen>
                           _allUsers.insert(0, newUser);
                           _applyFilter();
                         });
-                        Get.snackbar(
+                        SnackbarUtil.show( 
                           'Thành công',
                           'Đã tạo tài khoản ${newUser.userName}',
                           backgroundColor: Colors.green,
                           colorText: Colors.white,
-                          snackPosition: SnackPosition.BOTTOM,
+                          
                           margin: const EdgeInsets.all(16),
                         );
                       } on ApiException catch (e) {
                         setD(() => isCreating = false);
-                        Get.snackbar('Lỗi', e.message);
+                        SnackbarUtil.show( 'Lỗi', e.message);
                       } catch (_) {
                         setD(() => isCreating = false);
-                        Get.snackbar('Lỗi', 'Không thể tạo tài khoản.');
+                        SnackbarUtil.show( 'Lỗi', 'Không thể tạo tài khoản.');
                       }
                     },
               style: ElevatedButton.styleFrom(
@@ -378,12 +379,12 @@ class _UserManagementScreenState extends State<UserManagementScreen>
         _allUsers.removeWhere((u) => u.userId == deletedId);
         _applyFilter();
       });
-      Get.snackbar(
+      SnackbarUtil.show( 
         'Xóa thành công',
         'Tài khoản đã được xóa khỏi hệ thống.',
         backgroundColor: Colors.red.shade600,
         colorText: Colors.white,
-        snackPosition: SnackPosition.BOTTOM,
+        
         margin: const EdgeInsets.all(16),
         borderRadius: 12,
         icon: const Icon(Icons.check_circle_outline, color: Colors.white),

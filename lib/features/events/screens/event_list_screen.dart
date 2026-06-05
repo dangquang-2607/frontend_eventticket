@@ -6,6 +6,7 @@ import '../../../data/services/event_service.dart';
 import '../../../data/models/event_model.dart';
 import 'event_detail_screen.dart';
 import 'event_create_screen.dart';
+import '../../../core/utils/snackbar_util.dart';
 
 class EventListScreen extends StatefulWidget {
   const EventListScreen({super.key});
@@ -75,15 +76,11 @@ class _EventListScreenState extends State<EventListScreen> {
       final success = await EventService.deleteEvent(event.id!);
       if (success) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("✅ Xóa sự kiện thành công")),
-        );
+        SnackbarUtil.show('Thành công', "Xóa sự kiện thành công");
         _loadEvents(); // refresh list
       } else {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("❌ Xóa sự kiện thất bại")),
-        );
+        SnackbarUtil.show('Lỗi', "Xóa sự kiện thất bại");
       }
     }
   }

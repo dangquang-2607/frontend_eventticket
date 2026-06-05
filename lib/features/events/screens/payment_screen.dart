@@ -10,6 +10,7 @@ import '../../home/screens/home_screen.dart';
 import '../../home/screens/main_screen.dart';
 import '../../../data/services/ticket_service.dart';
 import '../../../data/models/ticket_type_model.dart';
+import 'package:event_ticket_app/core/utils/snackbar_util.dart';
 
 class PaymentScreen extends StatefulWidget {
   final int eventId;
@@ -145,7 +146,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoadingTicketTypes = false);
-      Get.snackbar("Lỗi", "Không thể tải danh sách vé: $e",
+      SnackbarUtil.show( "Lỗi", "Không thể tải danh sách vé: $e",
           backgroundColor: Colors.redAccent, colorText: Colors.white);
     }
   }
@@ -328,7 +329,17 @@ class _PaymentScreenState extends State<PaymentScreen> {
       final body = {
         "eventId": widget.eventId,
         "couponCode": _couponCode.isNotEmpty ? _couponCode : null,
-        "tickets": selectedTickets
+        "tickets": selectedTickets,
+        "firstName": _hoController.text.trim(),
+        "lastName": _tenController.text.trim(),
+        "phoneNumber": _phoneController.text.trim(),
+        "contactEmail": _emailController.text.trim(),
+        "identityCard": _cccdController.text.trim(),
+        "nationality": _nationalityController.text.trim(),
+        "country": _countryController.text.trim(),
+        "city": _cityController.text.trim(),
+        "gender": _gender,
+        "birthDate": _birthDate?.toIso8601String()
       };
 
       final response = await http.post(
@@ -363,18 +374,18 @@ class _PaymentScreenState extends State<PaymentScreen> {
             _startTimer();
           }
         } else {
-          Get.snackbar("Lỗi đặt vé", data["message"] ?? "Đăng ký thất bại",
+          SnackbarUtil.show( "Lỗi đặt vé", data["message"] ?? "Đăng ký thất bại",
               backgroundColor: Colors.redAccent, colorText: Colors.white);
           setState(() => _isProcessing = false);
         }
       } else {
         final data = jsonDecode(response.body);
-        Get.snackbar("Lỗi thanh toán", data["message"] ?? "Đăng ký thất bại: Lỗi ${response.statusCode}",
+        SnackbarUtil.show( "Lỗi thanh toán", data["message"] ?? "Đăng ký thất bại: Lỗi ${response.statusCode}",
             backgroundColor: Colors.redAccent, colorText: Colors.white);
         setState(() => _isProcessing = false);
       }
     } catch (e) {
-      Get.snackbar("Lỗi mạng", "Không thể kết nối đến máy chủ: $e",
+      SnackbarUtil.show( "Lỗi mạng", "Không thể kết nối đến máy chủ: $e",
           backgroundColor: Colors.redAccent, colorText: Colors.white);
       setState(() => _isProcessing = false);
     }
@@ -403,15 +414,15 @@ class _PaymentScreenState extends State<PaymentScreen> {
           _timer?.cancel();
           Get.off(() => PaymentSuccessScreen(eventTitle: widget.eventTitle));
         } else {
-          Get.snackbar("Lỗi giả lập", data["message"] ?? "Không thể giả lập thanh toán",
+          SnackbarUtil.show( "Lỗi giả lập", data["message"] ?? "Không thể giả lập thanh toán",
               backgroundColor: Colors.redAccent, colorText: Colors.white);
         }
       } else {
-        Get.snackbar("Lỗi máy chủ", "Lỗi mã ${response.statusCode} khi giả lập",
+        SnackbarUtil.show( "Lỗi máy chủ", "Lỗi mã ${response.statusCode} khi giả lập",
             backgroundColor: Colors.redAccent, colorText: Colors.white);
       }
     } catch (e) {
-      Get.snackbar("Lỗi kết nối", "Lỗi: $e",
+      SnackbarUtil.show( "Lỗi kết nối", "Lỗi: $e",
           backgroundColor: Colors.redAccent, colorText: Colors.white);
     } finally {
       setState(() => _isProcessing = false);
@@ -1289,12 +1300,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
               // Tải ảnh xuống
               ElevatedButton.icon(
                 onPressed: () {
-                  Get.snackbar(
+                  SnackbarUtil.show( 
                     "Thành công",
                     "Đã lưu ảnh mã QR thanh toán vào album của bạn.",
                     backgroundColor: Colors.green,
                     colorText: Colors.white,
-                    snackPosition: SnackPosition.BOTTOM,
+                    
                   );
                 },
                 icon: const Icon(Icons.download_rounded, size: 18),
@@ -1540,7 +1551,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   void _handleFooterAction() {
     if (_currentStep == 0) {
       if (_calculateTotalTicketsCount() <= 0) {
-        Get.snackbar("Chưa chọn vé", "Vui lòng chọn ít nhất 1 vé để tiếp tục.",
+        SnackbarUtil.show( "Chưa chọn vé", "Vui lòng chọn ít nhất 1 vé để tiếp tục.",
             backgroundColor: Colors.orangeAccent, colorText: Colors.white);
         return;
       }
@@ -1579,18 +1590,18 @@ class _PaymentScreenState extends State<PaymentScreen> {
             _currentStep = 2;
           });
         } else {
-          Get.snackbar(
+          SnackbarUtil.show( 
             "Thông tin chưa hợp lệ",
             "Vui lòng kiểm tra lại các trường thông tin có đánh dấu đỏ.",
             backgroundColor: Colors.redAccent,
             colorText: Colors.white,
-            snackPosition: SnackPosition.BOTTOM,
+            
           );
         }
       });
     } else if (_currentStep == 2) {
       if (!_agreeToTerms) {
-        Get.snackbar("Chưa xác nhận", "Vui lòng đồng ý với các cam kết để tiếp tục.",
+        SnackbarUtil.show( "Chưa xác nhận", "Vui lòng đồng ý với các cam kết để tiếp tục.",
             backgroundColor: Colors.orangeAccent, colorText: Colors.white);
         return;
       }

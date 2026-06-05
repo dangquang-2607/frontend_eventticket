@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import '../../../core/constants/api_constants.dart';
+import 'package:event_ticket_app/core/utils/snackbar_util.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -75,12 +76,12 @@ class _RegisterScreenState extends State<RegisterScreen>
     final email = emailCtrl.text.trim();
 
     if (username.isEmpty || password.isEmpty || email.isEmpty) {
-      Get.snackbar(
+      SnackbarUtil.show( 
         "Thông tin không hợp lệ",
         "Vui lòng điền đầy đủ thông tin",
         backgroundColor: Colors.orangeAccent.withValues(alpha: 0.9),
         colorText: Colors.white,
-        snackPosition: SnackPosition.BOTTOM,
+        
         borderRadius: 12,
         margin: const EdgeInsets.all(16),
         icon: const Icon(Icons.warning_amber_rounded, color: Colors.white),
@@ -115,12 +116,12 @@ class _RegisterScreenState extends State<RegisterScreen>
             "Ban đã đăng ký thành công! Đăng nhập ngay bây giờ.";
 
         // Đợi cho snackbar hiển thị xong và tự đóng
-        Get.snackbar(
+        SnackbarUtil.show( 
           "Thành công",
           msg,
           backgroundColor: Colors.green.withValues(alpha: 0.9),
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
+          
           borderRadius: 12,
           margin: const EdgeInsets.all(16),
           icon: const Icon(
@@ -134,13 +135,13 @@ class _RegisterScreenState extends State<RegisterScreen>
       }
       // TRƯỜNG HỢP 2: TÊN NGƯỜI DÙNG ĐÃ TỒN TẠI (LỖI 409)
       else if (response.statusCode == 409) {
-        Get.snackbar(
+        SnackbarUtil.show( 
           "Đăng ký thất bại",
           // Body của response 409 là text thuần, không phải JSON
           response.body,
           backgroundColor: Colors.orangeAccent.withValues(alpha: 0.9),
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
+          
           borderRadius: 12,
           margin: const EdgeInsets.all(16),
           icon: const Icon(Icons.error_outline_rounded, color: Colors.white),
@@ -148,12 +149,12 @@ class _RegisterScreenState extends State<RegisterScreen>
       }
       // TRƯỜNG HỢP 3: CÁC LỖI KHÁC TỪ SERVER
       else {
-        Get.snackbar(
+        SnackbarUtil.show( 
           "Đăng ký thất bại",
           "Có lỗi xảy ra từ máy chủ, vui lòng thử lại.",
           backgroundColor: Colors.redAccent.withValues(alpha: 0.9),
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
+          
           borderRadius: 12,
           margin: const EdgeInsets.all(16),
           icon: const Icon(Icons.error_outline_rounded, color: Colors.white),
@@ -162,12 +163,12 @@ class _RegisterScreenState extends State<RegisterScreen>
     } catch (e) {
       // TRƯỜNG HỢP 4: LỖI MẠNG, KHÔNG KẾT NỐI ĐƯỢC SERVER
       setState(() => isLoading = false);
-      Get.snackbar(
+      SnackbarUtil.show( 
         "Lỗi kết nối",
         "Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại mạng.",
         backgroundColor: Colors.redAccent.withValues(alpha: 0.9),
         colorText: Colors.white,
-        snackPosition: SnackPosition.BOTTOM,
+        
         borderRadius: 12,
         margin: const EdgeInsets.all(16),
         icon: const Icon(Icons.cloud_off_rounded, color: Colors.white),

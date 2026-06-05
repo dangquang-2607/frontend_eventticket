@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../data/models/event_model.dart';
 import '../../../data/controllers/favorite_controller.dart';
 import '../../events/screens/event_detail_screen.dart';
+import 'package:event_ticket_app/core/utils/snackbar_util.dart';
 
 class FavoriteEventsScreen extends StatefulWidget {
   const FavoriteEventsScreen({super.key});
@@ -182,12 +183,12 @@ class _FavoriteEventsScreenState extends State<FavoriteEventsScreen> {
                     child: GestureDetector(
                       onTap: () async {
                         await favoriteController.removeFavorite(event.id!);
-                        Get.snackbar(
+                        SnackbarUtil.show( 
                           "Thành công",
                           "Đã bỏ yêu thích: ${event.title}",
                           backgroundColor: AppColors.primary,
                           colorText: Colors.white,
-                          snackPosition: SnackPosition.BOTTOM,
+                          
                           duration: const Duration(seconds: 2),
                         );
                       },

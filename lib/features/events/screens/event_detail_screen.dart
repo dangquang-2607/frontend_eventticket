@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../data/services/event_service.dart';
 import '../../../data/models/event_model.dart';
+import '../../../core/utils/snackbar_util.dart';
 
 class EventDetailScreen extends StatefulWidget {
   final int eventId;
@@ -44,11 +45,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       if (token == null || token.isEmpty) {
         if (mounted) {
           setState(() => isLoading = false);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('⚠️ Token không tồn tại. Vui lòng đăng nhập lại.'),
-            ),
-          );
+          SnackbarUtil.show('Cảnh báo', 'Token không tồn tại. Vui lòng đăng nhập lại.');
         }
         return;
       }
@@ -104,28 +101,20 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           debugPrint('JSON parse error: $parseError');
           if (mounted) {
             setState(() => isLoading = false);
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('❌ Lỗi parse dữ liệu: $parseError')),
-            );
+            SnackbarUtil.show('Lỗi', 'Lỗi parse dữ liệu: $parseError');
           }
         }
       } else {
         if (mounted) {
           setState(() => isLoading = false);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('❌ Lỗi ${response.statusCode}: ${response.body}'),
-            ),
-          );
+          SnackbarUtil.show('Lỗi', 'Lỗi ${response.statusCode}: ${response.body}');
         }
       }
     } catch (e, st) {
       debugPrint('fetchEventDetail error: $e\n$st');
       if (mounted) {
         setState(() => isLoading = false);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Lỗi: $e')));
+        SnackbarUtil.show('Lỗi', 'Lỗi: $e');
       }
     }
   }
@@ -175,9 +164,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       if (!mounted) return;
       if (success) {
         debugPrint('Update successful, fetching new data');
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('✅ Cập nhật thành công')));
+        SnackbarUtil.show('Thành công', 'Cập nhật thành công');
 
         // Force rebuild trước fetch để ensure UI refresh
         setState(() {
@@ -193,16 +180,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         debugPrint('fetchEventDetail completed');
       } else {
         debugPrint('Update failed: service returned false');
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('❌ Cập nhật thất bại')));
+        SnackbarUtil.show('Lỗi', 'Cập nhật thất bại');
       }
     } catch (e, st) {
       debugPrint('updateEvent error: $e\n$st');
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Lỗi: $e')));
+        SnackbarUtil.show('Lỗi', 'Lỗi: $e');
       }
     }
   }
@@ -223,15 +206,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 
       if (response.statusCode == 204 || response.statusCode == 200) {
         if (!mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('✅ Sự kiện đã bị xóa')));
+        SnackbarUtil.show('Thành công', 'Sự kiện đã bị xóa');
         Navigator.pop(context, true);
       } else {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('❌ Lỗi khi xóa: ${response.statusCode}')),
-        );
+        SnackbarUtil.show('Lỗi', 'Lỗi khi xóa: ${response.statusCode}');
       }
     } catch (e) {
       debugPrint('deleteEvent error: $e');
@@ -572,38 +551,17 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 onPressed: () {
                   // Validation
                   if (startTime == null || endTime == null) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          '❌ Vui lòng chọn cả ngày bắt đầu và kết thúc',
-                        ),
-                        backgroundColor: Colors.red,
-                      ),
-                    );
+                    SnackbarUtil.show('Thông báo', 'Vui lòng chọn cả ngày bắt đầu và kết thúc');
                     return;
                   }
 
                   if (startTime!.isAfter(endTime!)) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          '❌ Ngày bắt đầu phải trước ngày kết thúc',
-                        ),
-                        backgroundColor: Colors.red,
-                      ),
-                    );
+                    SnackbarUtil.show('Thông báo', 'Ngày bắt đầu phải trước ngày kết thúc');
                     return;
                   }
 
                   if (startTime!.isAtSameMomentAs(endTime!)) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          '❌ Ngày bắt đầu và kết thúc không được giống nhau',
-                        ),
-                        backgroundColor: Colors.red,
-                      ),
-                    );
+                    SnackbarUtil.show('Thông báo', 'Ngày bắt đầu và kết thúc không được giống nhau');
                     return;
                   }
 

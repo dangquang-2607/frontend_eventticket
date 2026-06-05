@@ -5,6 +5,7 @@ import '../../../data/services/coupon_service.dart';
 import '../../../data/models/coupon_model.dart';
 import '../../../data/api/api_client.dart';
 import '../../../core/constants/app_colors.dart';
+import 'package:event_ticket_app/core/utils/snackbar_util.dart';
 
 class CouponManagementScreen extends StatefulWidget {
   const CouponManagementScreen({super.key});
@@ -96,24 +97,24 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
         if (i != -1) _allCoupons[i] = updated;
         _applyFilter();
       });
-      Get.snackbar(
+      SnackbarUtil.show( 
         'Đã cập nhật',
         updated.isActive
             ? 'Đã kích hoạt mã ${coupon.code}'
             : 'Đã vô hiệu hóa mã ${coupon.code}',
         backgroundColor: updated.isActive ? Colors.green : Colors.orange,
         colorText: Colors.white,
-        snackPosition: SnackPosition.BOTTOM,
+        
         margin: const EdgeInsets.all(16),
       );
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _processingIds.remove(coupon.id));
-      Get.snackbar('Lỗi', e.message);
+      SnackbarUtil.show( 'Lỗi', e.message);
     } catch (_) {
       if (!mounted) return;
       setState(() => _processingIds.remove(coupon.id));
-      Get.snackbar('Lỗi', 'Không thể thay đổi trạng thái mã giảm giá.');
+      SnackbarUtil.show( 'Lỗi', 'Không thể thay đổi trạng thái mã giảm giá.');
     }
   }
 
@@ -127,22 +128,22 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
         _allCoupons.removeWhere((c) => c.id == coupon.id);
         _applyFilter();
       });
-      Get.snackbar(
+      SnackbarUtil.show( 
         'Thành công',
         'Đã xóa vĩnh viễn mã giảm giá ${coupon.code}',
         backgroundColor: Colors.red.shade600,
         colorText: Colors.white,
-        snackPosition: SnackPosition.BOTTOM,
+        
         margin: const EdgeInsets.all(16),
       );
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _processingIds.remove(coupon.id));
-      Get.snackbar('Lỗi', e.message);
+      SnackbarUtil.show( 'Lỗi', e.message);
     } catch (_) {
       if (!mounted) return;
       setState(() => _processingIds.remove(coupon.id));
-      Get.snackbar('Lỗi', 'Không thể xóa mã giảm giá.');
+      SnackbarUtil.show( 'Lỗi', 'Không thể xóa mã giảm giá.');
     }
   }
 
@@ -285,14 +286,15 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
 
                       // Discount Type Dropdown
                       DropdownButtonFormField<String>(
-                        initialValue: discountType,
+                        isExpanded: true,
+                        value: discountType,
                         decoration: const InputDecoration(
                           labelText: 'Loại giảm giá',
                           prefixIcon: Icon(Icons.rule_rounded),
                         ),
                         items: const [
-                          DropdownMenuItem(value: 'Percentage', child: Text('Giảm theo phần trăm (%)')),
-                          DropdownMenuItem(value: 'Fixed', child: Text('Giảm số tiền cố định (đ)')),
+                          DropdownMenuItem(value: 'Percentage', child: Text('Giảm theo phần trăm (%)', overflow: TextOverflow.ellipsis)),
+                          DropdownMenuItem(value: 'Fixed', child: Text('Giảm số tiền cố định (đ)', overflow: TextOverflow.ellipsis)),
                         ],
                         onChanged: (val) {
                           if (val != null) {
@@ -494,20 +496,20 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                             _applyFilter();
                           });
 
-                          Get.snackbar(
+                          SnackbarUtil.show( 
                             'Thành công',
                             coupon == null ? 'Đã thêm mã giảm giá ${result.code}' : 'Đã sửa mã giảm giá ${result.code}',
                             backgroundColor: Colors.green,
                             colorText: Colors.white,
-                            snackPosition: SnackPosition.BOTTOM,
+                            
                             margin: const EdgeInsets.all(16),
                           );
                         } on ApiException catch (e) {
                           setD(() => isSubmitting = false);
-                          Get.snackbar('Lỗi', e.message);
+                          SnackbarUtil.show( 'Lỗi', e.message);
                         } catch (e) {
                           setD(() => isSubmitting = false);
-                          Get.snackbar('Lỗi', 'Không thể lưu mã giảm giá: $e');
+                          SnackbarUtil.show( 'Lỗi', 'Không thể lưu mã giảm giá: $e');
                         }
                       },
                 style: ElevatedButton.styleFrom(

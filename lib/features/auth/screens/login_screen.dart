@@ -8,6 +8,7 @@ import '../../../data/api/api_client.dart';
 import '../../../data/services/auth_service.dart';
 import 'package:get_storage/get_storage.dart';
 import '../../../data/controllers/user_controller.dart';
+import 'package:event_ticket_app/core/utils/snackbar_util.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -113,12 +114,12 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   void _showLoginError(String message) {
-    Get.snackbar(
+    SnackbarUtil.show( 
       "Đăng nhập thất bại",
       message,
       backgroundColor: Colors.redAccent.withValues(alpha: 0.9),
       colorText: Colors.white,
-      snackPosition: SnackPosition.BOTTOM,
+      
       borderRadius: 12,
       margin: const EdgeInsets.all(16),
       icon: const Icon(Icons.error_outline_rounded, color: Colors.white),

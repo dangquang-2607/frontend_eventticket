@@ -6,7 +6,7 @@ import 'package:get/get.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../core/constants/app_colors.dart';
 import '../screens/payment_screen.dart';
-
+import '../../../core/utils/snackbar_util.dart';
 class EventUserButtons extends StatefulWidget {
   final int eventId;
   final String eventTitle;
@@ -108,26 +108,18 @@ class _EventUserButtonsState extends State<EventUserButtons> {
       if (response.statusCode == 200 || response.statusCode == 201) {
         setState(() => isRegistered = true);
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("✅ Đăng ký sự kiện thành công")),
-        );
+        SnackbarUtil.show('Thành công', "Đăng ký sự kiện thành công");
       } else if (response.statusCode == 400) {
         final data = jsonDecode(response.body);
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("❌ ${data["message"] ?? "Đã xảy ra lỗi"}")),
-        );
+        SnackbarUtil.show('Lỗi', data["message"] ?? "Đã xảy ra lỗi");
       } else {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("❌ Lỗi: ${response.statusCode}")),
-        );
+        SnackbarUtil.show('Lỗi', "Lỗi: ${response.statusCode}");
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text("❌ Lỗi: $e")));
+      SnackbarUtil.show('Lỗi', "Lỗi: $e");
     } finally {
       setState(() => isLoading = false);
     }
@@ -155,20 +147,14 @@ class _EventUserButtonsState extends State<EventUserButtons> {
         setState(() => isRegistered = false);
         widget.onRegistrationChanged?.call();
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("✅ Hủy đăng ký thành công")),
-        );
+        SnackbarUtil.show('Thành công', "Hủy đăng ký thành công");
       } else {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("❌ Lỗi: ${response.statusCode}")),
-        );
+        SnackbarUtil.show('Lỗi', "Lỗi: ${response.statusCode}");
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text("❌ Lỗi: $e")));
+      SnackbarUtil.show('Lỗi', "Lỗi: $e");
     } finally {
       setState(() => isLoading = false);
     }
@@ -203,15 +189,11 @@ class _EventUserButtonsState extends State<EventUserButtons> {
       } else {
         final data = jsonDecode(response.body);
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("❌ ${data["message"] ?? "Đăng ký thất bại"}")),
-        );
+        SnackbarUtil.show('Lỗi', data["message"] ?? "Đăng ký thất bại");
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text("❌ Lỗi kết nối: $e")));
+      SnackbarUtil.show('Lỗi', "Lỗi kết nối: $e");
     } finally {
       setState(() => isLoading = false);
     }
