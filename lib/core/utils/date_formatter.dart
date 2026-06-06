@@ -2,8 +2,8 @@ import 'package:intl/intl.dart';
 
 /// Utility class thống nhất format ngày tháng trên toàn ứng dụng
 class DateFormatter {
-  static final DateFormat _fullDateTime = DateFormat('dd/MM/yyyy HH:mm');
-  static final DateFormat _dateOnly = DateFormat('dd/MM/yyyy');
+  static final DateFormat _fullDateTime = DateFormat('dd-MM-yyyy HH:mm');
+  static final DateFormat _dateOnly = DateFormat('dd-MM-yyyy');
   static final DateFormat _timeOnly = DateFormat('HH:mm');
 
   static final List<String> _months = [
@@ -26,22 +26,19 @@ class DateFormatter {
     return "${date.day} ${_months[date.month - 1]} ${date.year}";
   }
 
-  /// Ví dụ: "20/5/2026" (format ngắn không pad zero)
   static String dateShort(DateTime date) {
-    return "${date.day}/${date.month}/${date.year}";
+    return "${date.day.toString().padLeft(2, '0')}-${date.month.toString().padLeft(2, '0')}-${date.year}";
   }
 
-  /// Parse chuỗi ISO 8601 an toàn
   static DateTime? tryParse(String? dateStr) {
     if (dateStr == null || dateStr.isEmpty) return null;
-    return DateTime.tryParse(dateStr);
+    return DateTime.tryParse(dateStr)?.toLocal();
   }
 
-  /// Cắt chuỗi datetime thành "dd/MM/yyyy HH:mm" an toàn
   static String formatIsoString(String? isoString) {
     if (isoString == null || isoString.isEmpty) return "N/A";
     final date = DateTime.tryParse(isoString);
     if (date == null) return isoString;
-    return fullDateTime(date);
+    return fullDateTime(date.toLocal());
   }
 }

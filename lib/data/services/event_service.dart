@@ -1,3 +1,4 @@
+import 'dart:io';
 import '../api/api_client.dart';
 import '../../core/constants/api_constants.dart';
 import '../models/event_model.dart';
@@ -61,6 +62,22 @@ class EventService {
       return true;
     } on ApiException {
       return false;
+    }
+  }
+
+  /// Upload ảnh sự kiện — trả về URL ảnh trên server hoặc null nếu lỗi
+  static Future<String?> uploadEventImage(File imageFile) async {
+    try {
+      final data = await ApiClient.postMultipart(
+        "$_baseUrl/upload-image",
+        imageFile,
+      );
+      if (data is Map<String, dynamic> && data.containsKey('url')) {
+        return data['url'] as String;
+      }
+      return null;
+    } on ApiException {
+      return null;
     }
   }
 }

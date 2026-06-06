@@ -52,4 +52,14 @@ class ProfileService {
     if (data is String) return data;
     return "Đổi mật khẩu thành công.";
   }
+
+  /// Cập nhật thông tin đăng ký (Registration Info)
+  static Future<bool> updateRegistrationInfo(int registrationId, Map<String, dynamic> data) async {
+    final response = await ApiClient.put(
+      "${AppConstants.registrationsEndpoint}/update-info/$registrationId",
+      body: data,
+    );
+    // Assume if ApiClient doesn't throw, it's successful
+    return true;
+  }
 }

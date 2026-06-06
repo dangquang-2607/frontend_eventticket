@@ -279,6 +279,47 @@ class ApiClient {
       _handleError(e);
     }
   }
+
+  /// HTTP Multipart POST — dùng để upload file ảnh
+  static Future<dynamic> postMultipart(
+    String endpoint,
+    File file, {
+    String fieldName = 'file',
+  }) async {
+    if (_isTokenExpired()) {
+      _handleUnauthorized();
+      throw ApiException("Token hết hạn.", 401);
+    }
+
+    try {
+      debugPrint('[API] MULTIPART POST $endpoint');
+      final url = Uri.parse(endpoint);
+      final request = http.MultipartRequest('POST', url);
+
+      // Auth header
+      final token = _getToken();
+      if (token != null && token.isNotEmpty) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
+
+      // Attach file
+      final multipartFile = await http.MultipartFile.fromPath(
+        fieldName,
+        file.path,
+      );
+      request.files.add(multipartFile);
+
+      final streamedResponse = await request.send().timeout(_timeout);
+      final response = await http.Response.fromStream(streamedResponse);
+
+      debugPrint('[API] MULTIPART POST ${response.statusCode} $endpoint');
+      return _handleResponse(response);
+    } on TimeoutException {
+      _handleError(TimeoutException('Timeout'));
+    } catch (e) {
+      _handleError(e);
+    }
+  }
 }
 
 /// Custom exception để phân biệt lỗi API với lỗi khác

@@ -8,6 +8,9 @@ class TicketTypeModel {
   final int eventId;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final DateTime startSaleDate;
+  final DateTime endSaleDate;
+  final bool isActive;
 
   TicketTypeModel({
     required this.id,
@@ -19,6 +22,9 @@ class TicketTypeModel {
     required this.eventId,
     required this.createdAt,
     required this.updatedAt,
+    required this.startSaleDate,
+    required this.endSaleDate,
+    required this.isActive,
   });
 
   int get remaining => quantity - quantitySold;
@@ -33,11 +39,18 @@ class TicketTypeModel {
       quantitySold: json['quantitySold'] ?? 0,
       eventId: json['eventId'] ?? 0,
       createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'])
+          ? DateTime.parse(json['createdAt']).toLocal()
           : DateTime.now(),
       updatedAt: json['updatedAt'] != null
-          ? DateTime.parse(json['updatedAt'])
+          ? DateTime.parse(json['updatedAt']).toLocal()
           : DateTime.now(),
+      startSaleDate: json['startSaleDate'] != null
+          ? DateTime.parse(json['startSaleDate']).toLocal()
+          : DateTime.now(),
+      endSaleDate: json['endSaleDate'] != null
+          ? DateTime.parse(json['endSaleDate']).toLocal()
+          : DateTime.now().add(const Duration(days: 30)),
+      isActive: json['isActive'] ?? true,
     );
   }
 
@@ -49,6 +62,9 @@ class TicketTypeModel {
     'quantity': quantity,
     'quantitySold': quantitySold,
     'eventId': eventId,
+    'startSaleDate': startSaleDate.toIso8601String(),
+    'endSaleDate': endSaleDate.toIso8601String(),
+    'isActive': isActive,
   };
 
   TicketTypeModel copyWith({
@@ -61,6 +77,9 @@ class TicketTypeModel {
     int? eventId,
     DateTime? createdAt,
     DateTime? updatedAt,
+    DateTime? startSaleDate,
+    DateTime? endSaleDate,
+    bool? isActive,
   }) {
     return TicketTypeModel(
       id: id ?? this.id,
@@ -72,6 +91,9 @@ class TicketTypeModel {
       eventId: eventId ?? this.eventId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      startSaleDate: startSaleDate ?? this.startSaleDate,
+      endSaleDate: endSaleDate ?? this.endSaleDate,
+      isActive: isActive ?? this.isActive,
     );
   }
 }

@@ -11,6 +11,14 @@ class AppConstants {
     return "http://localhost:5054/api";
   }
 
+  /// Base URL cho static files (wwwroot) — dùng để tạo full URL ảnh upload
+  static String get baseStaticUrl {
+    if (Platform.isAndroid) {
+      return "http://10.0.2.2:5054";
+    }
+    return "http://localhost:5054";
+  }
+
   // Auth endpoints
   static String get loginEndpoint => "$apiBaseUrl/auth/login";
   static String get registerEndpoint => "$apiBaseUrl/auth/register";

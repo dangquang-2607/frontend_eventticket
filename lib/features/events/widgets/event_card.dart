@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/api_constants.dart';
 import '../../../data/models/event_model.dart';
+import '../../../data/controllers/favorite_controller.dart';
+import '../../../core/utils/snackbar_util.dart';
 
 /// Card sự kiện 2 cột — dùng cho HomeScreen (featured) và AllEventsScreen
 class EventCard extends StatefulWidget {
@@ -40,9 +44,34 @@ class _EventCardState extends State<EventCard>
     super.dispose();
   }
 
-  void _toggleFavorite() {
-    setState(() => _isFavorite = !_isFavorite);
+  void _toggleFavorite() async {
     _heartCtrl.forward(from: 0);
+    try {
+      final favoriteController = Get.find<FavoriteController>();
+      final isFav = favoriteController.isFavorite(widget.event.id!);
+      final success = await favoriteController.toggleFavorite(widget.event);
+      if (!mounted) return;
+      if (success) {
+        final actionText = isFav ? "bỏ yêu thích" : "thêm vào yêu thích";
+        SnackbarUtil.show(
+          "Thành công",
+          "Đã $actionText: ${widget.event.title}",
+          backgroundColor: AppColors.primary,
+          colorText: Colors.white,
+          duration: const Duration(seconds: 2),
+        );
+      } else {
+        SnackbarUtil.show(
+          "Thất bại",
+          "Không thể cập nhật danh sách yêu thích.",
+          backgroundColor: Colors.redAccent,
+          colorText: Colors.white,
+          duration: const Duration(seconds: 2),
+        );
+      }
+    } catch (e) {
+      debugPrint("Lỗi toggle favorite: $e");
+    }
   }
 
   static String _formatPrice(double price) {
@@ -77,20 +106,7 @@ class _EventCardState extends State<EventCard>
             // ── Banner ────────────────────────────────────────────────
             Stack(
               children: [
-                Image.asset(
-                  'assets/images/events/event.png',
-                  height: 108,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    height: 108,
-                    color: Colors.grey.shade200,
-                    child: const Icon(
-                      Icons.image_not_supported_rounded,
-                      color: Colors.grey,
-                    ),
-                  ),
-                ),
+                _EventBannerImage(imageUrl: widget.event.imageUrl),
                 // Gradient overlay nhẹ
                 Positioned.fill(
                   child: DecoratedBox(
@@ -127,15 +143,19 @@ class _EventCardState extends State<EventCard>
                             ),
                           ],
                         ),
-                        child: Icon(
-                          _isFavorite
-                              ? Icons.favorite_rounded
-                              : Icons.favorite_border_rounded,
-                          size: 16,
-                          color: _isFavorite
-                              ? Colors.redAccent
-                              : Colors.grey.shade500,
-                        ),
+                        child: Obx(() {
+                          final favoriteController = Get.find<FavoriteController>();
+                          final isFavorite = favoriteController.isFavorite(widget.event.id!);
+                          return Icon(
+                            isFavorite
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            size: 16,
+                            color: isFavorite
+                                ? Colors.redAccent
+                                : Colors.grey.shade500,
+                          );
+                        }),
                       ),
                     ),
                   ),
@@ -325,4 +345,58 @@ class _InfoRow extends StatelessWidget {
       ],
     );
   }
+}
+
+// ── Banner ảnh sự kiện — network nếu có, asset nếu không ───────────────────────
+
+class _EventBannerImage extends StatelessWidget {
+  final String? imageUrl;
+  const _EventBannerImage({this.imageUrl});
+
+  @override
+  Widget build(BuildContext context) {
+    final fullUrl = imageUrl != null && imageUrl!.isNotEmpty
+        ? '${AppConstants.baseStaticUrl}$imageUrl'
+        : null;
+
+    if (fullUrl != null) {
+      return Image.network(
+        fullUrl,
+        height: 108,
+        width: double.infinity,
+        fit: BoxFit.cover,
+        loadingBuilder: (context, child, loadingProgress) {
+          if (loadingProgress == null) return child;
+          return Container(
+            height: 108,
+            color: Colors.grey.shade100,
+            child: const Center(
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+          );
+        },
+        errorBuilder: (_, __, ___) => _defaultBanner(),
+      );
+    }
+    return _defaultBanner();
+  }
+
+  Widget _defaultBanner() => Image.asset(
+        'assets/images/events/event.png',
+        height: 108,
+        width: double.infinity,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => Container(
+          height: 108,
+          color: Colors.grey.shade200,
+          child: const Icon(
+            Icons.image_not_supported_rounded,
+            color: Colors.grey,
+          ),
+        ),
+      );
 }

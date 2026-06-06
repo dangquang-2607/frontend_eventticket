@@ -115,6 +115,12 @@ class FavoriteController extends GetxController {
   /// Kiểm tra sự kiện có yêu thích không
   bool isFavorite(int eventId) => favoriteIds.contains(eventId);
 
+  /// Làm sạch dữ liệu khi đăng xuất
+  void clearData() {
+    favoriteIds.clear();
+    favoriteEvents.clear();
+  }
+
   /// Toggle yêu thích (add hoặc remove)
   Future<bool> toggleFavorite(Event event) async {
     if (isFavorite(event.id!)) {

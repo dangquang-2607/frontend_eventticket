@@ -187,6 +187,9 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
     final usageLimitCtrl = TextEditingController(text: coupon?.usageLimit != null ? coupon!.usageLimit.toString() : '');
 
     String discountType = coupon?.discountType ?? 'Percentage';
+    if (discountType != 'Percentage' && discountType != 'Fixed') {
+      discountType = 'Fixed';
+    }
     DateTime startDate = coupon?.startDate ?? DateTime.now();
     DateTime endDate = coupon?.endDate ?? DateTime.now().add(const Duration(days: 30));
     bool isActive = coupon?.isActive ?? true;

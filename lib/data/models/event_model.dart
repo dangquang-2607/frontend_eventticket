@@ -10,6 +10,7 @@ class Event {
   final bool isRegistrationOpen;
   final String status;
   final int registeredTickets;
+  final String? imageUrl;
 
   Event({
     this.id,
@@ -23,6 +24,7 @@ class Event {
     this.isRegistrationOpen = true,
     this.status = "Sắp diễn ra",
     this.registeredTickets = 0,
+    this.imageUrl,
   });
 
   factory Event.fromJson(Map<String, dynamic> json) {
@@ -42,6 +44,7 @@ class Event {
       // Handle both field names from API: registeredTickets or registeredCount
       registeredTickets:
           json['registeredTickets'] ?? json['registeredCount'] ?? 0,
+      imageUrl: json['imageUrl'] as String?,
     );
   }
 
@@ -59,6 +62,7 @@ class Event {
       "isRegistrationOpen": isRegistrationOpen,
       "status": status,
       "registeredCount": registeredTickets,
+      if (imageUrl != null) "imageUrl": imageUrl,
     };
   }
 

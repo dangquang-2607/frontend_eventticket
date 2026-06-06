@@ -90,7 +90,7 @@ class _EventMembersListState extends State<EventMembersList> {
                   String date = "";
                   if (m["registrationDate"] != null) {
                     try {
-                      final parsedDate = DateTime.parse(m["registrationDate"]);
+                      final parsedDate = DateTime.parse(m["registrationDate"]).toLocal();
                       date = "${parsedDate.day}/${parsedDate.month}/${parsedDate.year}";
                     } catch (_) {
                       date = m["registrationDate"].toString().substring(0, 10);

@@ -30,7 +30,8 @@ class PaymentScreen extends StatefulWidget {
 
 class _PaymentScreenState extends State<PaymentScreen> {
   // Stepper State
-  int _currentStep = 0; // 0: Chọn vé, 1: Thông tin, 2: Thanh toán & Coupon, 3: VietQR Code
+  int _currentStep =
+      0; // 0: Chọn vé, 1: Thông tin, 2: Thanh toán & Coupon, 3: VietQR Code
 
   // Ticket Selection State
   List<TicketTypeModel> _eventTicketTypes = [];
@@ -69,7 +70,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
     "Bà Rịa - Vũng Tàu",
     "Lâm Đồng",
     "Kiên Giang",
-    "Khác"
+    "Khác",
   ];
   String _selectedCity = "Hồ Chí Minh";
 
@@ -90,6 +91,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
   int? _createdInvoiceId;
   String? _createdInvoiceCode;
   double _checkoutTotalFinal = 0;
+
+  // Prevent double navigation and concurrent status checking
+  bool _isNavigatingToSuccess = false;
+  bool _isCheckingInvoiceStatus = false;
 
   // Royal Amethyst Light & Slate Color System
   static const Color bgColor = Color(0xFFF8FAFC);
@@ -146,8 +151,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoadingTicketTypes = false);
-      SnackbarUtil.show( "Lỗi", "Không thể tải danh sách vé: $e",
-          backgroundColor: Colors.redAccent, colorText: Colors.white);
+      SnackbarUtil.show(
+        "Lỗi",
+        "Không thể tải danh sách vé: $e",
+        backgroundColor: Colors.redAccent,
+        colorText: Colors.white,
+      );
     }
   }
 
@@ -159,7 +168,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         setState(() {
           _secondsRemaining--;
         });
-        
+
         // Cứ mỗi 3 giây thực hiện kiểm tra trạng thái hóa đơn
         if (_secondsRemaining % 3 == 0) {
           await _checkInvoiceStatus();
@@ -173,9 +182,14 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   Future<void> _checkInvoiceStatus() async {
     if (_createdInvoiceId == null) return;
+    if (_isCheckingInvoiceStatus || _isNavigatingToSuccess) return;
+
+    _isCheckingInvoiceStatus = true;
     try {
       final token = _getToken();
-      final url = Uri.parse("${AppConstants.registrationsEndpoint}/invoices/status/$_createdInvoiceId");
+      final url = Uri.parse(
+        "${AppConstants.registrationsEndpoint}/invoices/status/$_createdInvoiceId",
+      );
       final response = await http.get(
         url,
         headers: {
@@ -188,12 +202,16 @@ class _PaymentScreenState extends State<PaymentScreen> {
         final data = jsonDecode(response.body);
         final status = data["paymentStatus"];
         if (status == "Success") {
+          if (_isNavigatingToSuccess) return;
+          _isNavigatingToSuccess = true;
           _timer?.cancel();
           Get.off(() => PaymentSuccessScreen(eventTitle: widget.eventTitle));
         }
       }
     } catch (e) {
       debugPrint("Lỗi polling hóa đơn: $e");
+    } finally {
+      _isCheckingInvoiceStatus = false;
     }
   }
 
@@ -218,24 +236,22 @@ class _PaymentScreenState extends State<PaymentScreen> {
           "Content-Type": "application/json",
           "Authorization": "Bearer $token",
         },
-        body: jsonEncode({
-          "code": code,
-          "orderAmount": originalTotal,
-        }),
+        body: jsonEncode({"code": code, "orderAmount": originalTotal}),
       );
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         setState(() {
           _isValidatingCoupon = false;
-          if (data["isValid"] == true) {
-            _couponDiscount = (data["discountAmount"] as num).toDouble();
+          final isValid = data["isValid"] ?? data["IsValid"] ?? false;
+          if (isValid) {
+            _couponDiscount = ((data["discountAmount"] ?? data["DiscountAmount"]) as num).toDouble();
             _couponCode = code;
-            _couponSuccessMessage = data["message"] ?? "Áp dụng thành công.";
+            _couponSuccessMessage = data["message"] ?? data["Message"] ?? "Áp dụng thành công.";
           } else {
             _couponDiscount = 0;
             _couponCode = "";
-            _couponError = data["message"] ?? "Mã giảm giá không hợp lệ.";
+            _couponError = data["message"] ?? data["Message"] ?? "Mã giảm giá không hợp lệ.";
           }
         });
       } else {
@@ -261,20 +277,28 @@ class _PaymentScreenState extends State<PaymentScreen> {
       AlertDialog(
         backgroundColor: cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text("Hết thời gian giao dịch", style: TextStyle(color: textPrimary, fontWeight: FontWeight.bold)),
-        content: const Text("Thời gian đăng ký và thanh toán của bạn đã hết hạn. Vui lòng thực hiện lại giao dịch.", style: TextStyle(color: textSecondary)),
+        title: const Text(
+          "Hết thời gian giao dịch",
+          style: TextStyle(color: textPrimary, fontWeight: FontWeight.bold),
+        ),
+        content: const Text(
+          "Thời gian đăng ký và thanh toán của bạn đã hết hạn. Vui lòng thực hiện lại giao dịch.",
+          style: TextStyle(color: textSecondary),
+        ),
         actions: [
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: primaryAmethyst,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             onPressed: () {
               Get.close(2); // Quay lại trang chi tiết sự kiện
             },
             child: const Text("OK"),
-          )
+          ),
         ],
       ),
       barrierDismissible: false,
@@ -330,8 +354,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
         "eventId": widget.eventId,
         "couponCode": _couponCode.isNotEmpty ? _couponCode : null,
         "tickets": selectedTickets,
-        "firstName": _hoController.text.trim(),
-        "lastName": _tenController.text.trim(),
+        "firstName": _tenController.text.trim(),
+        "lastName": _hoController.text.trim(),
         "phoneNumber": _phoneController.text.trim(),
         "contactEmail": _emailController.text.trim(),
         "identityCard": _cccdController.text.trim(),
@@ -339,7 +363,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         "country": _countryController.text.trim(),
         "city": _cityController.text.trim(),
         "gender": _gender,
-        "birthDate": _birthDate?.toIso8601String()
+        "birthDate": _birthDate != null ? "${DateFormat("yyyy-MM-dd").format(_birthDate!)}T00:00:00Z" : null,
       };
 
       final response = await http.post(
@@ -353,15 +377,18 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
-        final bool success = data["success"] ?? false;
-        
+        final bool success = data["success"] ?? data["Success"] ?? false;
+
         if (success) {
-          _createdInvoiceId = data["invoiceId"];
-          _createdInvoiceCode = data["invoiceCode"];
-          _checkoutTotalFinal = (data["finalAmount"] as num).toDouble();
+          _createdInvoiceId = data["invoiceId"] ?? data["InvoiceId"];
+          _createdInvoiceCode = data["invoiceCode"] ?? data["InvoiceCode"];
+          final finalAmt = data["finalAmount"] ?? data["FinalAmount"] ?? 0;
+          _checkoutTotalFinal = (finalAmt as num).toDouble();
 
           if (_checkoutTotalFinal == 0) {
             // Đơn hàng miễn phí -> Đăng ký thành công luôn, bỏ qua bước VietQR
+            if (_isNavigatingToSuccess) return;
+            _isNavigatingToSuccess = true;
             _timer?.cancel();
             Get.off(() => PaymentSuccessScreen(eventTitle: widget.eventTitle));
           } else {
@@ -374,19 +401,31 @@ class _PaymentScreenState extends State<PaymentScreen> {
             _startTimer();
           }
         } else {
-          SnackbarUtil.show( "Lỗi đặt vé", data["message"] ?? "Đăng ký thất bại",
-              backgroundColor: Colors.redAccent, colorText: Colors.white);
+          SnackbarUtil.show(
+            "Lỗi đặt vé",
+            data["message"] ?? "Đăng ký thất bại",
+            backgroundColor: Colors.redAccent,
+            colorText: Colors.white,
+          );
           setState(() => _isProcessing = false);
         }
       } else {
         final data = jsonDecode(response.body);
-        SnackbarUtil.show( "Lỗi thanh toán", data["message"] ?? "Đăng ký thất bại: Lỗi ${response.statusCode}",
-            backgroundColor: Colors.redAccent, colorText: Colors.white);
+        SnackbarUtil.show(
+          "Lỗi thanh toán",
+          data["message"] ?? "Đăng ký thất bại: Lỗi ${response.statusCode}",
+          backgroundColor: Colors.redAccent,
+          colorText: Colors.white,
+        );
         setState(() => _isProcessing = false);
       }
     } catch (e) {
-      SnackbarUtil.show( "Lỗi mạng", "Không thể kết nối đến máy chủ: $e",
-          backgroundColor: Colors.redAccent, colorText: Colors.white);
+      SnackbarUtil.show(
+        "Lỗi mạng",
+        "Không thể kết nối đến máy chủ: $e",
+        backgroundColor: Colors.redAccent,
+        colorText: Colors.white,
+      );
       setState(() => _isProcessing = false);
     }
   }
@@ -394,36 +433,46 @@ class _PaymentScreenState extends State<PaymentScreen> {
   // Giả lập thanh toán thành công (Test Helper)
   Future<void> _simulateSuccessfulPayment() async {
     if (_createdInvoiceCode == null) return;
-    
+
     setState(() => _isProcessing = true);
     try {
       final url = Uri.parse("${AppConstants.apiBaseUrl}/payments/mock-webhook");
       final response = await http.post(
         url,
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: jsonEncode({
-          "invoiceCode": _createdInvoiceCode
-        }),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({"invoiceCode": _createdInvoiceCode}),
       );
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         if (data["success"] == true || data["alreadyPaid"] == true) {
+          if (_isNavigatingToSuccess) return;
+          _isNavigatingToSuccess = true;
           _timer?.cancel();
           Get.off(() => PaymentSuccessScreen(eventTitle: widget.eventTitle));
         } else {
-          SnackbarUtil.show( "Lỗi giả lập", data["message"] ?? "Không thể giả lập thanh toán",
-              backgroundColor: Colors.redAccent, colorText: Colors.white);
+          SnackbarUtil.show(
+            "Lỗi giả lập",
+            data["message"] ?? "Không thể giả lập thanh toán",
+            backgroundColor: Colors.redAccent,
+            colorText: Colors.white,
+          );
         }
       } else {
-        SnackbarUtil.show( "Lỗi máy chủ", "Lỗi mã ${response.statusCode} khi giả lập",
-            backgroundColor: Colors.redAccent, colorText: Colors.white);
+        SnackbarUtil.show(
+          "Lỗi máy chủ",
+          "Lỗi mã ${response.statusCode} khi giả lập",
+          backgroundColor: Colors.redAccent,
+          colorText: Colors.white,
+        );
       }
     } catch (e) {
-      SnackbarUtil.show( "Lỗi kết nối", "Lỗi: $e",
-          backgroundColor: Colors.redAccent, colorText: Colors.white);
+      SnackbarUtil.show(
+        "Lỗi kết nối",
+        "Lỗi: $e",
+        backgroundColor: Colors.redAccent,
+        colorText: Colors.white,
+      );
     } finally {
       setState(() => _isProcessing = false);
     }
@@ -431,8 +480,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final finalPrice = _currentStep >= 3 ? _checkoutTotalFinal : _calculateFinalTotal();
-    final formattedPrice = finalPrice > 0 
+    final finalPrice = _currentStep >= 3
+        ? _checkoutTotalFinal
+        : _calculateFinalTotal();
+    final formattedPrice = finalPrice > 0
         ? "${NumberFormat('#,##0', 'vi_VN').format(finalPrice)} đ"
         : "Miễn phí";
 
@@ -467,11 +518,15 @@ class _PaymentScreenState extends State<PaymentScreen> {
             _currentStep == 0
                 ? "Chọn loại vé"
                 : _currentStep == 1
-                    ? "Thông tin người đăng ký"
-                    : _currentStep == 2
-                        ? "Xác nhận & Giảm giá"
-                        : "Thanh toán VietQR",
-            style: const TextStyle(color: textPrimary, fontWeight: FontWeight.bold, fontSize: 18),
+                ? "Thông tin người đăng ký"
+                : _currentStep == 2
+                ? "Xác nhận & Giảm giá"
+                : "Thanh toán VietQR",
+            style: const TextStyle(
+              color: textPrimary,
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
+            ),
           ),
           centerTitle: true,
         ),
@@ -479,20 +534,25 @@ class _PaymentScreenState extends State<PaymentScreen> {
           children: [
             // Step progress indicator
             _buildStepper(),
-            
+
             // Countdown timer display
             if (_currentStep == 3) _buildCountdownRow(),
-            
+
             // Step content
             Expanded(
               child: _isLoadingTicketTypes && _currentStep == 0
-                  ? const Center(child: CircularProgressIndicator(color: primaryAmethyst))
+                  ? const Center(
+                      child: CircularProgressIndicator(color: primaryAmethyst),
+                    )
                   : SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
                       child: _buildCurrentStepContent(),
                     ),
             ),
-            
+
             // Bottom Price and Action Footer
             _buildPriceFooter(formattedPrice),
           ],
@@ -530,12 +590,16 @@ class _PaymentScreenState extends State<PaymentScreen> {
           width: 24,
           height: 24,
           decoration: BoxDecoration(
-            color: isActive 
-                ? primaryAmethyst 
-                : (isReached ? primaryAmethyst.withValues(alpha: 0.15) : Colors.white),
+            color: isActive
+                ? primaryAmethyst
+                : (isReached
+                      ? primaryAmethyst.withValues(alpha: 0.15)
+                      : Colors.white),
             shape: BoxShape.circle,
             border: Border.all(
-              color: isActive || isReached ? primaryAmethyst : const Color(0xFFCBD5E1), 
+              color: isActive || isReached
+                  ? primaryAmethyst
+                  : const Color(0xFFCBD5E1),
               width: 1.5,
             ),
           ),
@@ -543,7 +607,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
             child: Text(
               step.toString(),
               style: TextStyle(
-                color: isActive ? Colors.white : (isReached ? primaryAmethyst : const Color(0xFF94A3B8)),
+                color: isActive
+                    ? Colors.white
+                    : (isReached ? primaryAmethyst : const Color(0xFF94A3B8)),
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
               ),
@@ -592,7 +658,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
               SizedBox(width: 8),
               Text(
                 "Thời gian còn lại",
-                style: TextStyle(color: Color(0xFF991B1B), fontWeight: FontWeight.bold, fontSize: 13),
+                style: TextStyle(
+                  color: Color(0xFF991B1B),
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
               ),
             ],
           ),
@@ -634,7 +704,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
         alignment: Alignment.center,
         child: Column(
           children: [
-            Icon(Icons.confirmation_number_outlined, size: 64, color: textSecondary.withValues(alpha: 0.3)),
+            Icon(
+              Icons.confirmation_number_outlined,
+              size: 64,
+              color: textSecondary.withValues(alpha: 0.3),
+            ),
             const SizedBox(height: 12),
             const Text(
               "Sự kiện chưa mở bán hoặc đã hết vé.",
@@ -662,7 +736,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
             children: [
               Text(
                 widget.eventTitle,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textPrimary),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: textPrimary,
+                ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -673,10 +751,14 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   const SizedBox(width: 6),
                   Text(
                     "Chọn loại vé bên dưới để tiếp tục",
-                    style: TextStyle(fontSize: 12, color: primaryAmethyst, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: primaryAmethyst,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ],
-              )
+              ),
             ],
           ),
         ),
@@ -684,7 +766,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
         const Text(
           "Hạng vé đang mở bán",
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: textPrimary),
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.bold,
+            color: textPrimary,
+          ),
         ),
         const SizedBox(height: 12),
 
@@ -695,7 +781,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
           itemBuilder: (context, index) {
             final tt = _eventTicketTypes[index];
             final qty = _selectedTicketQuantities[tt.id] ?? 0;
-            final isVip = tt.name.toLowerCase().contains("vip") || tt.name.toLowerCase().contains("sang");
+            final isVip =
+                tt.name.toLowerCase().contains("vip") ||
+                tt.name.toLowerCase().contains("sang");
 
             return Container(
               margin: const EdgeInsets.only(bottom: 12),
@@ -704,15 +792,15 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: qty > 0 ? primaryAmethyst : borderColor, 
-                  width: qty > 0 ? 1.5 : 1
+                  color: qty > 0 ? primaryAmethyst : borderColor,
+                  width: qty > 0 ? 1.5 : 1,
                 ),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.02),
                     blurRadius: 8,
                     offset: const Offset(0, 2),
-                  )
+                  ),
                 ],
               ),
               child: Row(
@@ -721,13 +809,15 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: isVip ? const Color(0xFFFDF2F8) : const Color(0xFFF5F3FF),
+                      color: isVip
+                          ? const Color(0xFFFDF2F8)
+                          : const Color(0xFFF5F3FF),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      isVip ? Icons.stars : Icons.confirmation_number, 
-                      color: isVip ? Colors.pinkAccent : primaryAmethyst, 
-                      size: 24
+                      isVip ? Icons.stars : Icons.confirmation_number,
+                      color: isVip ? Colors.pinkAccent : primaryAmethyst,
+                      size: 24,
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -739,35 +829,46 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       children: [
                         Text(
                           tt.name,
-                          style: const TextStyle(fontWeight: FontWeight.bold, color: textPrimary, fontSize: 15),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: textPrimary,
+                            fontSize: 15,
+                          ),
                         ),
                         if (tt.description.isNotEmpty) ...[
                           const SizedBox(height: 2),
                           Text(
                             tt.description,
-                            style: const TextStyle(fontSize: 12, color: textSecondary),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: textSecondary,
+                            ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ],
                         const SizedBox(height: 6),
                         Text(
-                          tt.price > 0 
-                              ? "${NumberFormat('#,##0', 'vi_VN').format(tt.price)} đ" 
+                          tt.price > 0
+                              ? "${NumberFormat('#,##0', 'vi_VN').format(tt.price)} đ"
                               : "Miễn phí",
                           style: TextStyle(
-                            fontWeight: FontWeight.bold, 
-                            color: isVip ? Colors.pinkAccent : primaryAmethyst, 
-                            fontSize: 15
+                            fontWeight: FontWeight.bold,
+                            color: isVip ? Colors.pinkAccent : primaryAmethyst,
+                            fontSize: 15,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           "Còn lại: ${tt.remaining} vé",
                           style: TextStyle(
-                            fontSize: 11, 
-                            color: tt.remaining < 10 ? Colors.redAccent : Colors.grey, 
-                            fontWeight: tt.remaining < 10 ? FontWeight.bold : FontWeight.normal
+                            fontSize: 11,
+                            color: tt.remaining < 10
+                                ? Colors.redAccent
+                                : Colors.grey,
+                            fontWeight: tt.remaining < 10
+                                ? FontWeight.bold
+                                : FontWeight.normal,
                           ),
                         ),
                       ],
@@ -778,22 +879,41 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   Row(
                     children: [
                       IconButton(
-                        onPressed: qty > 0 
-                            ? () => setState(() => _selectedTicketQuantities[tt.id] = qty - 1) 
+                        onPressed: qty > 0
+                            ? () => setState(() {
+                                  _selectedTicketQuantities[tt.id] = qty - 1;
+                                  _couponDiscount = 0;
+                                  _couponCode = "";
+                                  _couponController.clear();
+                                  _couponSuccessMessage = null;
+                                  _couponError = null;
+                                })
                             : null,
                         icon: const Icon(Icons.remove_circle_outline),
                         color: qty > 0 ? primaryAmethyst : Colors.grey.shade300,
                       ),
                       Text(
                         qty.toString(),
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
                       ),
                       IconButton(
-                        onPressed: qty < tt.remaining 
-                            ? () => setState(() => _selectedTicketQuantities[tt.id] = qty + 1) 
+                        onPressed: qty < tt.remaining
+                            ? () => setState(() {
+                                  _selectedTicketQuantities[tt.id] = qty + 1;
+                                  _couponDiscount = 0;
+                                  _couponCode = "";
+                                  _couponController.clear();
+                                  _couponSuccessMessage = null;
+                                  _couponError = null;
+                                })
                             : null,
                         icon: const Icon(Icons.add_circle_outline),
-                        color: qty < tt.remaining ? primaryAmethyst : Colors.grey.shade300,
+                        color: qty < tt.remaining
+                            ? primaryAmethyst
+                            : Colors.grey.shade300,
                       ),
                     ],
                   ),
@@ -816,10 +936,14 @@ class _PaymentScreenState extends State<PaymentScreen> {
           // Form Title
           const Text(
             "Thông tin người tham dự",
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: textPrimary),
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+              color: textPrimary,
+            ),
           ),
           const SizedBox(height: 12),
-          
+
           // Input Card Wrapper
           Container(
             padding: const EdgeInsets.all(16),
@@ -837,8 +961,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       child: TextFormField(
                         controller: _hoController,
                         style: const TextStyle(color: textPrimary),
-                        decoration: _buildInputDeco("Họ *"),
-                        validator: (val) => val == null || val.trim().isEmpty ? "Nhập họ" : null,
+                        decoration: _buildInputDeco("Họ và tên đệm *"),
+                        validator: (val) => val == null || val.trim().isEmpty
+                            ? "Nhập họ và tên đệm"
+                            : null,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -847,13 +973,15 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         controller: _tenController,
                         style: const TextStyle(color: textPrimary),
                         decoration: _buildInputDeco("Tên *"),
-                        validator: (val) => val == null || val.trim().isEmpty ? "Nhập tên" : null,
+                        validator: (val) => val == null || val.trim().isEmpty
+                            ? "Nhập tên"
+                            : null,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
-                
+
                 // Số điện thoại
                 TextFormField(
                   controller: _phoneController,
@@ -861,16 +989,21 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   style: const TextStyle(color: textPrimary),
                   decoration: _buildInputDeco("Số điện thoại *").copyWith(
                     prefixText: "(+84) ",
-                    prefixStyle: const TextStyle(color: textPrimary, fontWeight: FontWeight.bold),
+                    prefixStyle: const TextStyle(
+                      color: textPrimary,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   validator: (val) {
-                    if (val == null || val.trim().isEmpty) return "Nhập số điện thoại";
-                    if (val.trim().length < 9) return "Số điện thoại không hợp lệ";
+                    if (val == null || val.trim().isEmpty)
+                      return "Nhập số điện thoại";
+                    if (val.trim().length < 9)
+                      return "Số điện thoại không hợp lệ";
                     return null;
                   },
                 ),
                 const SizedBox(height: 16),
-                
+
                 // Email
                 TextFormField(
                   controller: _emailController,
@@ -879,24 +1012,28 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   decoration: _buildInputDeco("Email *"),
                   validator: (val) {
                     if (val == null || val.trim().isEmpty) return "Nhập email";
-                    if (!RegExp(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]+").hasMatch(val)) {
+                    if (!RegExp(
+                      r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]+",
+                    ).hasMatch(val)) {
                       return "Email không hợp lệ";
                     }
                     return null;
                   },
                 ),
                 const SizedBox(height: 16),
-                
+
                 // CCCD / CMND
                 TextFormField(
                   controller: _cccdController,
                   keyboardType: TextInputType.number,
                   style: const TextStyle(color: textPrimary),
                   decoration: _buildInputDeco("Số CMND/CCCD *"),
-                  validator: (val) => val == null || val.trim().isEmpty ? "Nhập số CMND/CCCD" : null,
+                  validator: (val) => val == null || val.trim().isEmpty
+                      ? "Nhập số CMND/CCCD"
+                      : null,
                 ),
                 const SizedBox(height: 16),
-                
+
                 // Quốc tịch & Quốc gia
                 Row(
                   children: [
@@ -905,7 +1042,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         controller: _nationalityController,
                         style: const TextStyle(color: textPrimary),
                         decoration: _buildInputDeco("Quốc tịch *"),
-                        validator: (val) => val == null || val.trim().isEmpty ? "Nhập quốc tịch" : null,
+                        validator: (val) => val == null || val.trim().isEmpty
+                            ? "Nhập quốc tịch"
+                            : null,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -914,23 +1053,27 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         controller: _countryController,
                         style: const TextStyle(color: textPrimary),
                         decoration: _buildInputDeco("Quốc gia *"),
-                        validator: (val) => val == null || val.trim().isEmpty ? "Nhập quốc gia" : null,
+                        validator: (val) => val == null || val.trim().isEmpty
+                            ? "Nhập quốc gia"
+                            : null,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
-                
+
                 // Tỉnh/Thành phố sinh sống
                 DropdownButtonFormField<String>(
                   initialValue: _selectedCity,
                   style: const TextStyle(color: textPrimary),
                   dropdownColor: Colors.white,
                   decoration: _buildInputDeco("Tỉnh/thành đang sinh sống *"),
-                  items: _vietnamProvinces.map((city) => DropdownMenuItem(
-                    value: city,
-                    child: Text(city),
-                  )).toList(),
+                  items: _vietnamProvinces
+                      .map(
+                        (city) =>
+                            DropdownMenuItem(value: city, child: Text(city)),
+                      )
+                      .toList(),
                   onChanged: (val) {
                     if (val != null) {
                       setState(() {
@@ -939,10 +1082,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       });
                     }
                   },
-                  validator: (val) => val == null || val.isEmpty ? "Chọn tỉnh/thành" : null,
+                  validator: (val) =>
+                      val == null || val.isEmpty ? "Chọn tỉnh/thành" : null,
                 ),
                 const SizedBox(height: 16),
-                
+
                 // Giới tính
                 DropdownButtonFormField<String>(
                   initialValue: _gender,
@@ -959,21 +1103,25 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   },
                 ),
                 const SizedBox(height: 16),
-                
+
                 // Ngày sinh Date Picker
                 TextFormField(
                   readOnly: true,
                   style: const TextStyle(color: textPrimary),
                   controller: _birthDateController,
                   decoration: _buildInputDeco("Ngày sinh *").copyWith(
-                    suffixIcon: const Icon(Icons.calendar_today, color: primaryAmethyst, size: 20),
+                    suffixIcon: const Icon(
+                      Icons.calendar_today,
+                      color: primaryAmethyst,
+                      size: 20,
+                    ),
                   ),
                   onTap: () async {
                     DateTime initialDate = _birthDate ?? DateTime(2000, 1, 1);
                     final text = _birthDateController.text.trim();
                     if (_birthDate == null && text.isNotEmpty) {
                       try {
-                        initialDate = DateFormat("dd/MM/yyyy").parse(text);
+                        initialDate = DateFormat("dd-MM-yyyy").parse(text);
                       } catch (_) {}
                     }
                     final pickedDate = await showDatePicker(
@@ -997,7 +1145,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     if (pickedDate != null) {
                       setState(() {
                         _birthDate = pickedDate;
-                        _birthDateController.text = DateFormat("dd/MM/yyyy").format(pickedDate);
+                        _birthDateController.text = DateFormat(
+                          "dd-MM-yyyy",
+                        ).format(pickedDate);
                       });
                     }
                   },
@@ -1008,6 +1158,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     }
                     if (_birthDate == null) {
                       final formats = [
+                        DateFormat("dd-MM-yyyy"),
                         DateFormat("dd/MM/yyyy"),
                         DateFormat("yyyy-MM-dd"),
                         DateFormat("MM/dd/yyyy"),
@@ -1022,7 +1173,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         } catch (_) {}
                       }
                       if (!parsed) {
-                        return "Ngày sinh không hợp lệ (dd/MM/yyyy)";
+                        return "Ngày sinh không hợp lệ (dd-MM-yyyy)";
                       }
                     }
                     return null;
@@ -1058,44 +1209,64 @@ class _PaymentScreenState extends State<PaymentScreen> {
             children: [
               const Text(
                 "Tóm tắt đặt vé",
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: textPrimary),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                  color: textPrimary,
+                ),
               ),
               const Divider(height: 16, color: borderColor),
-              
+
               // Render các loại vé đã chọn
-              ..._eventTicketTypes.where((t) => (_selectedTicketQuantities[t.id] ?? 0) > 0).map((t) {
-                final qty = _selectedTicketQuantities[t.id] ?? 0;
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4.0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          "${t.name} (x$qty)", 
-                          style: const TextStyle(color: textSecondary, fontSize: 13),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+              ..._eventTicketTypes
+                  .where((t) => (_selectedTicketQuantities[t.id] ?? 0) > 0)
+                  .map((t) {
+                    final qty = _selectedTicketQuantities[t.id] ?? 0;
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4.0),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              "${t.name} (x$qty)",
+                              style: const TextStyle(
+                                color: textSecondary,
+                                fontSize: 13,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            t.price > 0
+                                ? "${NumberFormat('#,##0', 'vi_VN').format(t.price * qty)} đ"
+                                : "Miễn phí",
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: textPrimary,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 12),
-                      Text(
-                        t.price > 0
-                            ? "${NumberFormat('#,##0', 'vi_VN').format(t.price * qty)} đ"
-                            : "Miễn phí",
-                        style: const TextStyle(fontWeight: FontWeight.bold, color: textPrimary, fontSize: 13)
-                      ),
-                    ],
-                  ),
-                );
-              }),
+                    );
+                  }),
               const Divider(height: 16, color: borderColor),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text("Tạm tính:", style: TextStyle(color: textSecondary, fontSize: 13)),
+                  const Text(
+                    "Tạm tính:",
+                    style: TextStyle(color: textSecondary, fontSize: 13),
+                  ),
                   Text(
                     "${NumberFormat('#,##0', 'vi_VN').format(originalTotal)} đ",
-                    style: const TextStyle(fontWeight: FontWeight.bold, color: textPrimary, fontSize: 13),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: textPrimary,
+                      fontSize: 13,
+                    ),
                   ),
                 ],
               ),
@@ -1104,10 +1275,21 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text("Mã giảm giá:", style: TextStyle(color: Colors.redAccent, fontSize: 13, fontWeight: FontWeight.bold)),
+                    const Text(
+                      "Mã giảm giá:",
+                      style: TextStyle(
+                        color: Colors.redAccent,
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     Text(
                       "- ${NumberFormat('#,##0', 'vi_VN').format(_couponDiscount)} đ",
-                      style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.redAccent, fontSize: 13),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.redAccent,
+                        fontSize: 13,
+                      ),
                     ),
                   ],
                 ),
@@ -1120,7 +1302,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
         // Hộp nhập mã Coupon
         const Text(
           "Mã giảm giá (Coupon)",
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: textPrimary),
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: textPrimary,
+          ),
         ),
         const SizedBox(height: 8),
         Container(
@@ -1141,17 +1327,26 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       style: const TextStyle(color: textPrimary, fontSize: 13),
                       decoration: InputDecoration(
                         hintText: "Nhập mã giảm giá (Vd: STICKET10)",
-                        hintStyle: const TextStyle(color: Colors.grey, fontSize: 13),
+                        hintStyle: const TextStyle(
+                          color: Colors.grey,
+                          fontSize: 13,
+                        ),
                         filled: true,
                         fillColor: const Color(0xFFF8FAFC),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10.0),
                           borderSide: const BorderSide(color: borderColor),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10.0),
-                          borderSide: const BorderSide(color: primaryAmethyst, width: 1.2),
+                          borderSide: const BorderSide(
+                            color: primaryAmethyst,
+                            width: 1.2,
+                          ),
                         ),
                       ),
                     ),
@@ -1164,7 +1359,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: primaryAmethyst,
                         foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                         elevation: 0,
                         minimumSize: const Size(80, 42),
                       ),
@@ -1172,9 +1369,18 @@ class _PaymentScreenState extends State<PaymentScreen> {
                           ? const SizedBox(
                               width: 16,
                               height: 16,
-                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
                             )
-                          : const Text("Áp dụng", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                          : const Text(
+                              "Áp dụng",
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                            ),
                     ),
                   ),
                 ],
@@ -1183,14 +1389,22 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 const SizedBox(height: 6),
                 Text(
                   _couponError!,
-                  style: const TextStyle(color: Colors.redAccent, fontSize: 12, fontWeight: FontWeight.w500),
+                  style: const TextStyle(
+                    color: Colors.redAccent,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ],
               if (_couponSuccessMessage != null) ...[
                 const SizedBox(height: 6),
                 Text(
                   _couponSuccessMessage!,
-                  style: const TextStyle(color: accentTeal, fontSize: 12, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    color: accentTeal,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ],
             ],
@@ -1202,7 +1416,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
         if (_calculateFinalTotal() > 0) ...[
           const Text(
             "Phương thức thanh toán",
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: textPrimary),
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+              color: textPrimary,
+            ),
           ),
           const SizedBox(height: 10),
           _buildPaymentMethodTile(
@@ -1241,7 +1459,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
     final finalPrice = _checkoutTotalFinal;
 
     // VietQR URL công cộng tự động điền đầy đủ tài khoản, số tiền và nội dung
-    final qrUrl = "https://img.vietqr.io/image/tcb-19035678901234-compact2.png?amount=${finalPrice.toInt()}&addInfo=$invoiceCode&accountName=CONG%20TY%20TNHH%20EVENTICK";
+    final qrUrl =
+        "https://img.vietqr.io/image/tcb-19035678901234-compact2.png?amount=${finalPrice.toInt()}&addInfo=$invoiceCode&accountName=CONG%20TY%20TNHH%20EVENTICK";
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -1256,11 +1475,21 @@ class _PaymentScreenState extends State<PaymentScreen> {
           ),
           child: Column(
             children: [
-              const Text("Đơn vị chấp nhận thanh toán", style: TextStyle(color: textSecondary, fontSize: 13)),
+              const Text(
+                "Đơn vị chấp nhận thanh toán",
+                style: TextStyle(color: textSecondary, fontSize: 13),
+              ),
               const SizedBox(height: 4),
-              const Text("CONG TY TNHH EVENTICK", style: TextStyle(color: textPrimary, fontSize: 16, fontWeight: FontWeight.bold)),
+              const Text(
+                "CONG TY TNHH EVENTICK",
+                style: TextStyle(
+                  color: textPrimary,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               const SizedBox(height: 16),
-              
+
               // Mã QR chuyển khoản
               Center(
                 child: Container(
@@ -1274,7 +1503,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         color: primaryAmethyst.withValues(alpha: 0.08),
                         blurRadius: 12,
                         spreadRadius: 1,
-                      )
+                      ),
                     ],
                   ),
                   child: ClipRRect(
@@ -1288,7 +1517,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         return const SizedBox(
                           height: 200,
                           width: 200,
-                          child: Center(child: CircularProgressIndicator(color: primaryAmethyst)),
+                          child: Center(
+                            child: CircularProgressIndicator(
+                              color: primaryAmethyst,
+                            ),
+                          ),
                         );
                       },
                     ),
@@ -1296,33 +1529,40 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              
+
               // Tải ảnh xuống
               ElevatedButton.icon(
                 onPressed: () {
-                  SnackbarUtil.show( 
+                  SnackbarUtil.show(
                     "Thành công",
                     "Đã lưu ảnh mã QR thanh toán vào album của bạn.",
                     backgroundColor: Colors.green,
                     colorText: Colors.white,
-                    
                   );
                 },
                 icon: const Icon(Icons.download_rounded, size: 18),
-                label: const Text("Tải mã thanh toán", style: TextStyle(fontWeight: FontWeight.bold)),
+                label: const Text(
+                  "Tải mã thanh toán",
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: primaryAmethyst.withValues(alpha: 0.1),
                   foregroundColor: primaryAmethyst,
                   elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                 ),
               ),
             ],
           ),
         ),
         const SizedBox(height: 12),
-        
+
         // Thông tin chuyển khoản
         Container(
           width: double.infinity,
@@ -1337,7 +1577,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
             children: [
               const Text(
                 "Thông tin chuyển khoản thủ công",
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: textPrimary),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                  color: textPrimary,
+                ),
               ),
               const Divider(height: 16, color: borderColor),
               _buildBankDetailRow("Ngân hàng:", "Techcombank (TCB)"),
@@ -1348,7 +1592,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        
+
         // Hộp chú ý & Nút giả lập (Test Helper)
         Container(
           width: double.infinity,
@@ -1368,13 +1612,17 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   Expanded(
                     child: Text(
                       "Hệ thống tự động kiểm tra giao dịch và chuyển trang khi hoàn tất. Vui lòng giữ ứng dụng mở.",
-                      style: TextStyle(fontSize: 12, color: Color(0xFF92400E), height: 1.4),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF92400E),
+                        height: 1.4,
+                      ),
                     ),
-                  )
+                  ),
                 ],
               ),
               const Divider(height: 16, color: Color(0xFFFCD34D)),
-              
+
               // Nút giả lập thanh toán (Chỉ dành cho nhà phát triển kiểm thử nhanh)
               SizedBox(
                 width: double.infinity,
@@ -1382,11 +1630,19 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 child: OutlinedButton.icon(
                   onPressed: _isProcessing ? null : _simulateSuccessfulPayment,
                   icon: const Icon(Icons.flash_on, size: 16),
-                  label: const Text("Giả lập Thanh toán thành công (Bấm Test)", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  label: const Text(
+                    "Giả lập Thanh toán thành công (Bấm Test)",
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                  ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFFD97706),
-                    side: const BorderSide(color: Color(0xFFD97706), width: 1.2),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    side: const BorderSide(
+                      color: Color(0xFFD97706),
+                      width: 1.2,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                   ),
                 ),
               ),
@@ -1434,7 +1690,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
     required Color iconColor,
   }) {
     final isSelected = _paymentMethod == id;
-    
+
     return Container(
       decoration: BoxDecoration(
         color: cardColor,
@@ -1460,9 +1716,16 @@ class _PaymentScreenState extends State<PaymentScreen> {
         ),
         title: Text(
           title,
-          style: const TextStyle(fontWeight: FontWeight.bold, color: textPrimary, fontSize: 14),
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            color: textPrimary,
+            fontSize: 14,
+          ),
         ),
-        subtitle: Text(subtitle, style: const TextStyle(color: textSecondary, fontSize: 12)),
+        subtitle: Text(
+          subtitle,
+          style: const TextStyle(color: textSecondary, fontSize: 12),
+        ),
         trailing: isSelected
             ? const Icon(Icons.check_circle, color: primaryAmethyst)
             : const Icon(Icons.circle_outlined, color: textSecondary),
@@ -1476,8 +1739,18 @@ class _PaymentScreenState extends State<PaymentScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: textSecondary, fontSize: 13)),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.bold, color: textPrimary, fontSize: 13)),
+          Text(
+            label,
+            style: const TextStyle(color: textSecondary, fontSize: 13),
+          ),
+          Text(
+            value,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              color: textPrimary,
+              fontSize: 13,
+            ),
+          ),
         ],
       ),
     );
@@ -1499,11 +1772,18 @@ class _PaymentScreenState extends State<PaymentScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text("Tổng tiền", style: TextStyle(color: textSecondary, fontSize: 12)),
+                const Text(
+                  "Tổng tiền",
+                  style: TextStyle(color: textSecondary, fontSize: 12),
+                ),
                 const SizedBox(height: 4),
                 Text(
                   formattedPrice,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: primaryAmethyst),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: primaryAmethyst,
+                  ),
                 ),
               ],
             ),
@@ -1518,7 +1798,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     foregroundColor: Colors.white,
                     disabledBackgroundColor: const Color(0xFFE2E8F0),
                     disabledForegroundColor: const Color(0xFF94A3B8),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24),
+                    ),
                     elevation: 0,
                     minimumSize: const Size(double.infinity, 48),
                   ),
@@ -1526,17 +1808,23 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       ? const SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
                         )
                       : Text(
                           _currentStep == 0
                               ? "Tiếp theo"
                               : _currentStep == 1
-                                  ? "Tiếp tục"
-                                  : _currentStep == 2
-                                      ? "Thanh toán"
-                                      : "Đóng",
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                              ? "Tiếp tục"
+                              : _currentStep == 2
+                              ? "Thanh toán"
+                              : "Đóng",
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                 ),
               ),
@@ -1551,20 +1839,26 @@ class _PaymentScreenState extends State<PaymentScreen> {
   void _handleFooterAction() {
     if (_currentStep == 0) {
       if (_calculateTotalTicketsCount() <= 0) {
-        SnackbarUtil.show( "Chưa chọn vé", "Vui lòng chọn ít nhất 1 vé để tiếp tục.",
-            backgroundColor: Colors.orangeAccent, colorText: Colors.white);
+        SnackbarUtil.show(
+          "Chưa chọn vé",
+          "Vui lòng chọn ít nhất 1 vé để tiếp tục.",
+          backgroundColor: Colors.orangeAccent,
+          colorText: Colors.white,
+        );
         return;
       }
       setState(() {
         _currentStep = 1;
       });
     } else if (_currentStep == 1) {
-      FocusManager.instance.primaryFocus?.unfocus(); // Clear focus immediately using FocusManager to close keyboard/autofill safely
-      
+      FocusManager.instance.primaryFocus
+          ?.unfocus(); // Clear focus immediately using FocusManager to close keyboard/autofill safely
+
       // Parse and format Date of Birth in the event handler (safe from build/validation loops)
       final text = _birthDateController.text.trim();
       if (text.isNotEmpty && _birthDate == null) {
         final formats = [
+          DateFormat("dd-MM-yyyy"),
           DateFormat("dd/MM/yyyy"),
           DateFormat("yyyy-MM-dd"),
           DateFormat("MM/dd/yyyy"),
@@ -1573,8 +1867,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
         for (var format in formats) {
           try {
             final parsedDate = format.parse(text);
-            _birthDate = parsedDate;
-            _birthDateController.text = DateFormat("dd/MM/yyyy").format(parsedDate);
+            setState(() {
+              _birthDate = parsedDate;
+              _birthDateController.text = DateFormat(
+                "dd-MM-yyyy",
+              ).format(parsedDate);
+            });
             break;
           } catch (_) {}
         }
@@ -1590,22 +1888,26 @@ class _PaymentScreenState extends State<PaymentScreen> {
             _currentStep = 2;
           });
         } else {
-          SnackbarUtil.show( 
+          SnackbarUtil.show(
             "Thông tin chưa hợp lệ",
             "Vui lòng kiểm tra lại các trường thông tin có đánh dấu đỏ.",
             backgroundColor: Colors.redAccent,
             colorText: Colors.white,
-            
           );
         }
       });
     } else if (_currentStep == 2) {
       if (!_agreeToTerms) {
-        SnackbarUtil.show( "Chưa xác nhận", "Vui lòng đồng ý với các cam kết để tiếp tục.",
-            backgroundColor: Colors.orangeAccent, colorText: Colors.white);
+        SnackbarUtil.show(
+          "Chưa xác nhận",
+          "Vui lòng đồng ý với các cam kết để tiếp tục.",
+          backgroundColor: Colors.orangeAccent,
+          colorText: Colors.white,
+        );
         return;
       }
-      FocusManager.instance.primaryFocus?.unfocus(); // Unfocus coupon text field if open using FocusManager
+      FocusManager.instance.primaryFocus
+          ?.unfocus(); // Unfocus coupon text field if open using FocusManager
       confirmPayment();
     } else if (_currentStep == 3) {
       _timer?.cancel();
@@ -1648,19 +1950,31 @@ class PaymentSuccessScreen extends StatelessWidget {
               const SizedBox(height: 30),
               const Text(
                 "Đăng ký thành công!",
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: textPrimary),
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: textPrimary,
+                ),
               ),
               const SizedBox(height: 12),
               Text(
                 "Bạn đã đăng ký tham gia sự kiện\n\"$eventTitle\" thành công.",
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 15, color: textSecondary, height: 1.5),
+                style: const TextStyle(
+                  fontSize: 15,
+                  color: textSecondary,
+                  height: 1.5,
+                ),
               ),
               const SizedBox(height: 8),
               const Text(
                 "Vé điện tử (mã QR) đã được tạo. Bạn có thể kiểm tra ở trang \"Vé của tôi\" hoặc trong email xác nhận.",
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8), height: 1.4),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Color(0xFF94A3B8),
+                  height: 1.4,
+                ),
               ),
               const SizedBox(height: 48),
               SizedBox(
@@ -1671,7 +1985,9 @@ class PaymentSuccessScreen extends StatelessWidget {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primaryAmethyst,
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(25),
+                    ),
                     elevation: 0,
                   ),
                   child: const Text(

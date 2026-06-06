@@ -8,6 +8,7 @@ import 'package:event_ticket_app/features/profile/screens/change_email_screen.da
 import 'package:event_ticket_app/data/controllers/user_controller.dart';
 import 'my_tickets_screen.dart';
 import 'invoices_screen.dart';
+import 'package:event_ticket_app/data/controllers/favorite_controller.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool showBackButton;
@@ -257,6 +258,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         _userCtrl.email.value = '';
                         _userCtrl.userName.value = '';
                         _userCtrl.role.value = '';
+                        
+                        // Xóa dữ liệu yêu thích
+                        if (Get.isRegistered<FavoriteController>()) {
+                          Get.find<FavoriteController>().clearData();
+                        }
+                        
                         Get.offAll(() => const LoginScreen());
                       },
                     ),

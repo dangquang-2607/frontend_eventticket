@@ -31,23 +31,23 @@ class CouponModel {
     return CouponModel(
       id: json['id'] ?? 0,
       code: json['code'] ?? '',
-      discountType: json['discountType'] ?? 'Percentage',
+      discountType: (json['discountType'] == 'FixedAmount') ? 'Fixed' : (json['discountType'] ?? 'Percentage'),
       value: (json['value'] as num?)?.toDouble() ?? 0.0,
       maxDiscountAmount: json['maxDiscountAmount'] != null
           ? (json['maxDiscountAmount'] as num).toDouble()
           : null,
       minOrderAmount: (json['minOrderAmount'] as num?)?.toDouble() ?? 0.0,
       startDate: json['startDate'] != null
-          ? DateTime.parse(json['startDate'])
+          ? DateTime.parse(json['startDate']).toLocal()
           : DateTime.now(),
       endDate: json['endDate'] != null
-          ? DateTime.parse(json['endDate'])
+          ? DateTime.parse(json['endDate']).toLocal()
           : DateTime.now().add(const Duration(days: 30)),
       usageLimit: json['usageLimit'] as int?,
       usageCount: json['usageCount'] as int? ?? 0,
       isActive: json['isActive'] ?? true,
       createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'])
+          ? DateTime.parse(json['createdAt']).toLocal()
           : DateTime.now(),
     );
   }

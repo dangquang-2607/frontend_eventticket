@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:event_ticket_app/features/events/widgets/event_user_buttons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:get_storage/get_storage.dart';
 import 'package:intl/intl.dart';
@@ -13,11 +15,7 @@ import '../../../core/utils/snackbar_util.dart';
 class EventDetailScreen extends StatefulWidget {
   final int eventId;
   final String? userRole;
-  const EventDetailScreen({
-    super.key,
-    required this.eventId,
-    this.userRole,
-  });
+  const EventDetailScreen({super.key, required this.eventId, this.userRole});
 
   @override
   State<EventDetailScreen> createState() => _EventDetailScreenState();
@@ -45,7 +43,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       if (token == null || token.isEmpty) {
         if (mounted) {
           setState(() => isLoading = false);
-          SnackbarUtil.show('Cảnh báo', 'Token không tồn tại. Vui lòng đăng nhập lại.');
+          SnackbarUtil.show(
+            'Cảnh báo',
+            'Token không tồn tại. Vui lòng đăng nhập lại.',
+          );
         }
         return;
       }
@@ -107,7 +108,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       } else {
         if (mounted) {
           setState(() => isLoading = false);
-          SnackbarUtil.show('Lỗi', 'Lỗi ${response.statusCode}: ${response.body}');
+          SnackbarUtil.show(
+            'Lỗi',
+            'Lỗi ${response.statusCode}: ${response.body}',
+          );
         }
       }
     } catch (e, st) {
@@ -129,6 +133,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     double price = 0,
     bool isRegistrationOpen = false,
     String status = 'Sắp diễn ra',
+    String? imageUrl,
   ]) async {
     try {
       debugPrint('=== updateEvent called ===');
@@ -155,6 +160,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         status: status,
         registeredTickets:
             event?['registeredCount'] ?? event?['registeredTickets'] ?? 0,
+        imageUrl: imageUrl ?? event?['imageUrl'],
       );
 
       debugPrint('Event object created: ${updatedEvent.toJson()}');
@@ -229,6 +235,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     );
     final startCtrl = TextEditingController(text: event?['startTime'] ?? '');
     final endCtrl = TextEditingController(text: event?['endTime'] ?? '');
+    File? pickedImage;
+    bool isUploading = false;
 
     debugPrint('=== showEditDialog ===');
     debugPrint('Event data: $event');
@@ -237,7 +245,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     debugPrint('startTime raw: ${event?['startTime']}');
     debugPrint('endTime raw: ${event?['endTime']}');
 
-    final formatter = DateFormat("dd/MM/yyyy HH:mm");
+    final formatter = DateFormat("dd-MM-yyyy HH:mm");
     // Checkbox thủ công — kết hợp với ưu tiên P1/P2 khi lưu
     bool isRegistrationOpen = event?['isRegistrationOpen'] ?? false;
     DateTime? startTime = event?['startTime'] != null
@@ -325,6 +333,50 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
             content: SingleChildScrollView(
               child: Column(
                 children: [
+                  // ── Pick Image ──
+                  GestureDetector(
+                    onTap: () async {
+                      final picker = ImagePicker();
+                      final picked = await picker.pickImage(source: ImageSource.gallery);
+                      if (picked != null) {
+                        setState(() {
+                          pickedImage = File(picked.path);
+                        });
+                      }
+                    },
+                    child: Container(
+                      height: 150,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade200,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.grey.shade400),
+                      ),
+                      child: pickedImage != null
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.file(pickedImage!, fit: BoxFit.cover),
+                            )
+                          : (event?['imageUrl'] != null
+                              ? ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Image.network(
+                                    '${AppConstants.baseStaticUrl}${event!['imageUrl']}',
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => const Icon(Icons.broken_image, color: Colors.grey),
+                                  ),
+                                )
+                              : const Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.add_a_photo, size: 40, color: Colors.grey),
+                                    SizedBox(height: 8),
+                                    Text('Nhấn để chọn ảnh banner', style: TextStyle(color: Colors.grey)),
+                                  ],
+                                )),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   TextField(
                     controller: titleCtrl,
                     decoration: const InputDecoration(labelText: 'Tên sự kiện'),
@@ -548,23 +600,40 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 child: const Text('Hủy'),
               ),
               ElevatedButton(
-                onPressed: () {
+                onPressed: isUploading ? null : () async {
                   // Validation
                   if (startTime == null || endTime == null) {
-                    SnackbarUtil.show('Thông báo', 'Vui lòng chọn cả ngày bắt đầu và kết thúc');
+                    SnackbarUtil.show(
+                      'Thông báo',
+                      'Vui lòng chọn cả ngày bắt đầu và kết thúc',
+                    );
                     return;
                   }
 
                   if (startTime!.isAfter(endTime!)) {
-                    SnackbarUtil.show('Thông báo', 'Ngày bắt đầu phải trước ngày kết thúc');
+                    SnackbarUtil.show(
+                      'Thông báo',
+                      'Ngày bắt đầu phải trước ngày kết thúc',
+                    );
                     return;
                   }
 
                   if (startTime!.isAtSameMomentAs(endTime!)) {
-                    SnackbarUtil.show('Thông báo', 'Ngày bắt đầu và kết thúc không được giống nhau');
+                    SnackbarUtil.show(
+                      'Thông báo',
+                      'Ngày bắt đầu và kết thúc không được giống nhau',
+                    );
                     return;
                   }
 
+                  setState(() => isUploading = true);
+                  
+                  String? newImageUrl;
+                  if (pickedImage != null) {
+                    newImageUrl = await EventService.uploadEventImage(pickedImage!);
+                  }
+
+                  if (!context.mounted) return;
                   Navigator.pop(context);
                   debugPrint('=== Save button clicked ===');
                   debugPrint('titleCtrl: ${titleCtrl.text.trim()}');
@@ -608,9 +677,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     double.tryParse(priceCtrl.text) ?? 0,
                     finalIsOpen,
                     autoStatus,
+                    newImageUrl,
                   );
                 },
-                child: const Text('Lưu'),
+                child: isUploading
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Text('Lưu'),
               ),
             ],
           );
@@ -649,8 +721,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   String _formatDateTime(dynamic dateTime) {
     if (dateTime == null) return 'N/A';
     try {
-      final dt = (dateTime is String ? DateTime.parse(dateTime) : dateTime).toLocal();
-      final formatter = DateFormat('dd/MM/yyyy HH:mm');
+      final dt = (dateTime is String ? DateTime.parse(dateTime) : dateTime)
+          .toLocal();
+      final formatter = DateFormat('dd-MM-yyyy HH:mm');
       return formatter.format(dt);
     } catch (e) {
       return 'N/A';
@@ -695,12 +768,13 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   int get _maxAttendees =>
       (event?['maxAttendees'] ?? event?['maxTickets'] ?? 0) as int;
 
-  /// [P1] Đóng vĩnh viễn nếu sự kiện đã kết thúc
+  /// [P1] Đóng vĩnh viễn nếu < 1 ngày trước sự kiện bắt đầu hoặc đã kết thúc
   bool _isLockedByTime() {
     if (event == null) return false;
     try {
-      final end = DateTime.parse(event!['endTime'] as String).toLocal();
-      return DateTime.now().isAfter(end);
+      final start = DateTime.parse(event!['startTime'] as String).toLocal();
+      // Khóa vĩnh viễn khi còn dưới 1 ngày trước khi sự kiện bắt đầu
+      return DateTime.now().isAfter(start.subtract(const Duration(days: 1)));
     } catch (_) {
       return false;
     }
@@ -714,7 +788,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 
   ({bool locked, String reason}) _registrationLockInfo() {
     if (_isLockedByTime()) {
-      return (locked: true, reason: 'Sự kiện đã kết thúc');
+      return (locked: true, reason: 'Đã hết thời gian đăng ký');
     }
     if (_isAtCapacity()) {
       return (locked: true, reason: 'Sự kiện đã đủ số lượng vé');
@@ -723,12 +797,20 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   }
 
   /// Trạng thái đăng ký hiệu lực — áp dụng toàn bộ ưu tiên:
-  ///   P1 (< 1 ngày)  → false vĩnh viễn
-  ///   P2 (đủ vé)     → false vĩnh viễn
-  ///   P3 + P4        → theo giá trị [isRegistrationOpen] admin lưu trên server
+  ///   P1 (< 1 ngày trước start) → false vĩnh viễn
+  ///   P2 (đủ vé)                → false vĩnh viễn
+  ///   Backend canUserRegister   → dùng nếu backend trả về
+  ///   P3 + P4                   → theo [isRegistrationOpen] từ server
   bool _computedIsRegistrationOpen() {
     if (event == null) return false;
+    // P1 & P2: khóa vĩnh viễn phía client
     if (_registrationLockInfo().locked) return false;
+    // Ưu tiên trường canUserRegister từ Backend (nếu có)
+    if (event!.containsKey('canUserRegister') &&
+        event!['canUserRegister'] != null) {
+      return event!['canUserRegister'] as bool;
+    }
+    // Fallback: dùng isRegistrationOpen từ backend
     return event!['isRegistrationOpen'] ?? false;
   }
 
@@ -867,10 +949,20 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        Image.asset(
-                          'assets/images/events/event.png',
-                          fit: BoxFit.cover,
-                        ),
+                        if (event!['imageUrl'] != null && event!['imageUrl'].toString().isNotEmpty)
+                          Image.network(
+                            '${AppConstants.baseStaticUrl}${event!['imageUrl']}',
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Image.asset(
+                              'assets/images/events/event.png',
+                              fit: BoxFit.cover,
+                            ),
+                          )
+                        else
+                          Image.asset(
+                            'assets/images/events/event.png',
+                            fit: BoxFit.cover,
+                          ),
                         Container(
                           decoration: BoxDecoration(
                             gradient: LinearGradient(

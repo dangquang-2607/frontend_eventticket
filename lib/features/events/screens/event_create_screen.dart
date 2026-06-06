@@ -1,9 +1,12 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import '../../../data/models/event_model.dart';
 import '../../../data/services/event_service.dart';
 import '../../../data/api/api_client.dart';
+import '../../../core/constants/api_constants.dart';
 
 class EventCreateScreen extends StatefulWidget {
   const EventCreateScreen({super.key});
@@ -28,7 +31,34 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
   String eventStatus = "Sắp diễn ra";
   int registeredTickets = 0;
 
+  // ── Image picker state ──────────────────────────────────────
+  File? _pickedImageFile;
+  bool _isUploadingImage = false;
+  final ImagePicker _imagePicker = ImagePicker();
+
   final List<String> statuses = ["Sắp diễn ra", "Đang diễn ra", "Đã kết thúc"];
+
+  Future<void> _pickImage() async {
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1920,
+        maxHeight: 1080,
+        imageQuality: 85,
+      );
+      if (picked != null) {
+        setState(() => _pickedImageFile = File(picked.path));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Lỗi chọn ảnh: $e")),
+        );
+      }
+    }
+  }
+
+  void _removeImage() => setState(() => _pickedImageFile = null);
 
   Future<void> handleCreate() async {
     if (!_formKey.currentState!.validate() ||
@@ -63,6 +93,22 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
 
     setState(() => isLoading = true);
 
+    // Upload ảnh trước nếu người dùng đã chọn
+    String? uploadedImageUrl;
+    if (_pickedImageFile != null) {
+      setState(() => _isUploadingImage = true);
+      uploadedImageUrl = await EventService.uploadEventImage(_pickedImageFile!);
+      setState(() => _isUploadingImage = false);
+      if (uploadedImageUrl == null && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("⚠️ Upload ảnh thất bại. Tạo sự kiện không có ảnh."),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+    }
+
     final newEvent = Event(
       title: titleCtrl.text,
       description: descCtrl.text,
@@ -74,6 +120,7 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
       isRegistrationOpen: isRegistrationOpen,
       status: eventStatus,
       registeredTickets: registeredTickets,
+      imageUrl: uploadedImageUrl,
     );
 
     try {
@@ -156,7 +203,7 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final formatter = DateFormat("dd/MM/yyyy HH:mm");
+    final formatter = DateFormat("dd-MM-yyyy HH:mm");
     const primaryAmethyst = Color(0xFF7C3AED);
     const secondaryViolet = Color(0xFFC084FC);
     const textPrimary = Color(0xFF0F172A);
@@ -220,6 +267,174 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // ── Ảnh sự kiện ──────────────────────────────────────────
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: borderSlate),
+                    boxShadow: [
+                      BoxShadow(
+                        color: textPrimary.withValues(alpha: 0.03),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.image_rounded, color: primaryAmethyst, size: 20),
+                          const SizedBox(width: 8),
+                          const Text(
+                            "Ảnh banner sự kiện",
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: textPrimary,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            "(Không bắt buộc)",
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey.shade500,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+
+                      // Preview / Picker area
+                      GestureDetector(
+                        onTap: _isUploadingImage ? null : _pickImage,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 250),
+                          height: 180,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: _pickedImageFile != null
+                                  ? primaryAmethyst.withValues(alpha: 0.6)
+                                  : borderSlate,
+                              width: _pickedImageFile != null ? 2 : 1.5,
+                              style: _pickedImageFile != null
+                                  ? BorderStyle.solid
+                                  : BorderStyle.solid,
+                            ),
+                            color: _pickedImageFile != null
+                                ? Colors.transparent
+                                : const Color(0xFFF8FAFC),
+                          ),
+                          child: _pickedImageFile != null
+                              ? ClipRRect(
+                                  borderRadius: BorderRadius.circular(13),
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      Image.file(
+                                        _pickedImageFile!,
+                                        fit: BoxFit.cover,
+                                      ),
+                                      // Gradient overlay
+                                      Positioned.fill(
+                                        child: DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            gradient: LinearGradient(
+                                              begin: Alignment.topCenter,
+                                              end: Alignment.bottomCenter,
+                                              colors: [
+                                                Colors.transparent,
+                                                Colors.black.withValues(alpha: 0.35),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      // Nút xóa + đổi ảnh
+                                      Positioned(
+                                        top: 8,
+                                        right: 8,
+                                        child: Row(
+                                          children: [
+                                            _ImageActionButton(
+                                              icon: Icons.edit_rounded,
+                                              label: "Đổi ảnh",
+                                              onTap: _pickImage,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            _ImageActionButton(
+                                              icon: Icons.close_rounded,
+                                              label: "Xóa",
+                                              onTap: _removeImage,
+                                              isDestructive: true,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      // Label phía dưới
+                                      const Positioned(
+                                        bottom: 10,
+                                        left: 0,
+                                        right: 0,
+                                        child: Center(
+                                          child: Text(
+                                            "Nhấn để đổi ảnh",
+                                            style: TextStyle(
+                                              color: Colors.white70,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              : Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(16),
+                                      decoration: BoxDecoration(
+                                        color: primaryAmethyst.withValues(alpha: 0.08),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(
+                                        Icons.add_photo_alternate_rounded,
+                                        size: 36,
+                                        color: primaryAmethyst,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    const Text(
+                                      "Chọn ảnh từ thư viện",
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w600,
+                                        color: primaryAmethyst,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      "JPG, PNG, WebP — tối đa 10MB",
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey.shade500,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+
                 // Form Container
                 Container(
                   padding: const EdgeInsets.all(18),
@@ -548,9 +763,9 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                               strokeWidth: 2.5,
                             ),
                           )
-                        : const Text(
-                            "Tạo sự kiện",
-                            style: TextStyle(
+                        : Text(
+                            _isUploadingImage ? "Đang upload ảnh..." : "Tạo sự kiện",
+                            style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                               color: Colors.white,
@@ -563,6 +778,54 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Nút action trên ảnh preview (Đổi / Xóa) ────────────────────────────────────
+
+class _ImageActionButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool isDestructive;
+
+  const _ImageActionButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.isDestructive = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = isDestructive
+        ? Colors.red.withValues(alpha: 0.85)
+        : Colors.black.withValues(alpha: 0.55);
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: Colors.white, size: 14),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ),
       ),
     );

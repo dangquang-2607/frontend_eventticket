@@ -57,7 +57,7 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
         });
       } else {
         setState(() => isLoading = false);
-        SnackbarUtil.show( 
+        SnackbarUtil.show(
           "Lỗi",
           "Không thể tải danh sách vé: ${response.statusCode}",
           backgroundColor: Colors.redAccent,
@@ -66,7 +66,7 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
       }
     } catch (e) {
       setState(() => isLoading = false);
-      SnackbarUtil.show( 
+      SnackbarUtil.show(
         "Lỗi",
         "Lỗi mạng hoặc máy chủ: $e",
         backgroundColor: Colors.redAccent,
@@ -75,7 +75,7 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
     }
   }
 
-  Future<void> cancelTicket(int registrationId) async {
+  Future<void> cancelTicket(int eventId) async {
     final confirm = await Get.dialog<bool>(
       AlertDialog(
         backgroundColor: cardColor,
@@ -132,18 +132,20 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
       final token = box.read("accessToken");
 
       final url = Uri.parse(
-        "${AppConstants.registrationsEndpoint}/cancel-registration/$registrationId",
+        "${AppConstants.registrationsEndpoint}/cancel-registration/$eventId",
       );
-      final response = await http.delete(
+      final response = await http.post(
         url,
         headers: {
           "Authorization": "Bearer $token",
           "Accept": "application/json",
+          "Content-Type": "application/json",
         },
+        body: jsonEncode({"eventId": eventId}),
       );
 
       if (response.statusCode == 200 || response.statusCode == 204) {
-        SnackbarUtil.show( 
+        SnackbarUtil.show(
           "Thành công",
           "Đã hủy đăng ký sự kiện thành công.",
           backgroundColor: Colors.green,
@@ -152,7 +154,7 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
         fetchMyTickets();
       } else {
         setState(() => isLoading = false);
-        SnackbarUtil.show( 
+        SnackbarUtil.show(
           "Lỗi",
           "Không thể hủy vé: Lỗi ${response.statusCode}",
           backgroundColor: Colors.redAccent,
@@ -161,7 +163,7 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
       }
     } catch (e) {
       setState(() => isLoading = false);
-      SnackbarUtil.show( 
+      SnackbarUtil.show(
         "Lỗi",
         "Lỗi kết nối mạng: $e",
         backgroundColor: Colors.redAccent,
@@ -295,7 +297,7 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
     if (dateStr == null) return "N/A";
     try {
       final dt = DateTime.parse(dateStr).toLocal();
-      return DateFormat('dd/MM/yyyy HH:mm').format(dt);
+      return DateFormat('dd-MM-yyyy HH:mm').format(dt);
     } catch (_) {
       return dateStr;
     }
@@ -409,7 +411,6 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
     final location = ticket["eventLocation"] ?? "Không rõ địa điểm";
     final startTime = _formatDateTime(ticket["eventStartTime"]);
     final status = ticket["eventStatus"] ?? "Sắp diễn ra";
-    final regId = ticket["registrationId"];
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8),
@@ -505,12 +506,15 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () {
+                    onPressed: () async {
                       final eventId = ticket["eventId"];
                       if (eventId != null) {
-                        Get.to(() => TicketPersonalInfoScreen(ticket: ticket));
+                        final result = await Get.to(() => TicketPersonalInfoScreen(ticket: ticket));
+                        if (result == true) {
+                          fetchMyTickets();
+                        }
                       } else {
-                        SnackbarUtil.show( 
+                        SnackbarUtil.show(
                           "Lỗi",
                           "Không tìm thấy thông tin chi tiết sự kiện.",
                           backgroundColor: Colors.redAccent,
@@ -561,7 +565,19 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
             const SizedBox(height: 8),
             Center(
               child: TextButton.icon(
-                onPressed: () => cancelTicket(regId),
+                onPressed: () {
+                  final eventId = ticket["eventId"];
+                  if (eventId != null) {
+                    cancelTicket(eventId);
+                  } else {
+                    SnackbarUtil.show(
+                      "Lỗi",
+                      "Không tìm thấy ID sự kiện để hủy.",
+                      backgroundColor: Colors.redAccent,
+                      colorText: Colors.white,
+                    );
+                  }
+                },
                 icon: const Icon(
                   Icons.cancel_outlined,
                   size: 16,

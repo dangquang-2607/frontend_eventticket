@@ -8,6 +8,7 @@ import '../../../data/api/api_client.dart';
 import '../../../data/services/auth_service.dart';
 import 'package:get_storage/get_storage.dart';
 import '../../../data/controllers/user_controller.dart';
+import '../../../data/controllers/favorite_controller.dart';
 import 'package:event_ticket_app/core/utils/snackbar_util.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -100,6 +101,11 @@ class _LoginScreenState extends State<LoginScreen>
 
         // Tải lại thông tin người dùng (email, username) từ API ngay sau login
         Get.find<UserController>().loadProfile();
+
+        // Tải danh sách sự kiện yêu thích cho người dùng mới
+        if (Get.isRegistered<FavoriteController>()) {
+          Get.find<FavoriteController>().loadFavorites();
+        }
 
         Get.offAllNamed(AppRoutes.home, arguments: response);
       } else {

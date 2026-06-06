@@ -1,26 +1,48 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'edit_ticket_personal_info_screen.dart';
 
-class TicketPersonalInfoScreen extends StatelessWidget {
+class TicketPersonalInfoScreen extends StatefulWidget {
   final Map<String, dynamic> ticket;
 
   const TicketPersonalInfoScreen({super.key, required this.ticket});
+
+  @override
+  State<TicketPersonalInfoScreen> createState() =>
+      _TicketPersonalInfoScreenState();
+}
+
+class _TicketPersonalInfoScreenState extends State<TicketPersonalInfoScreen> {
+  late Map<String, dynamic> ticket;
+  bool _hasChanged = false;
+
+  @override
+  void initState() {
+    super.initState();
+    ticket = Map<String, dynamic>.from(widget.ticket);
+  }
 
   @override
   Widget build(BuildContext context) {
     const Color textPrimary = Color(0xFF0F172A);
     const Color primaryAmethyst = Color(0xFF7C3AED);
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (didPop) {
+        if (didPop) return;
+        Get.back(result: _hasChanged);
+      },
+      child: Scaffold(
         backgroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: textPrimary),
-          onPressed: () => Get.back(),
-        ),
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new, color: textPrimary),
+            onPressed: () => Get.back(result: _hasChanged),
+          ),
         title: const Text(
           "Thông tin chi tiết",
           style: TextStyle(
@@ -48,15 +70,42 @@ class TicketPersonalInfoScreen extends StatelessWidget {
             const SizedBox(height: 24),
 
             _buildInfoField("Tên", ticket['firstName']?.toString() ?? "Trống"),
-            _buildInfoField("Họ và tên đệm", ticket['lastName']?.toString() ?? "Trống"),
-            _buildInfoField("Số điện thoại", ticket['phoneNumber']?.toString() ?? "Trống"),
-            _buildInfoField("Địa chỉ email", ticket['contactEmail']?.toString() ?? "Trống"),
-            _buildInfoField("CCCD hoặc hộ chiếu", ticket['identityCard']?.toString() ?? "Trống"),
-            _buildInfoField("Quốc tịch", ticket['nationality']?.toString() ?? "Trống"),
-            _buildInfoField("Quốc gia", ticket['country']?.toString() ?? "Trống"),
-            _buildInfoField("Tỉnh/thành đang sinh sống", ticket['city']?.toString() ?? "Trống"),
-            _buildInfoField("Giới tính", ticket['gender']?.toString() ?? "Trống"),
-            _buildInfoField("Ngày sinh", _formatDate(ticket['birthDate']?.toString() ?? "")),
+            _buildInfoField(
+              "Họ và tên đệm",
+              ticket['lastName']?.toString() ?? "Trống",
+            ),
+            _buildInfoField(
+              "Số điện thoại",
+              ticket['phoneNumber']?.toString() ?? "Trống",
+            ),
+            _buildInfoField(
+              "Địa chỉ email",
+              ticket['contactEmail']?.toString() ?? "Trống",
+            ),
+            _buildInfoField(
+              "CCCD hoặc hộ chiếu",
+              ticket['identityCard']?.toString() ?? "Trống",
+            ),
+            _buildInfoField(
+              "Quốc tịch",
+              ticket['nationality']?.toString() ?? "Trống",
+            ),
+            _buildInfoField(
+              "Quốc gia",
+              ticket['country']?.toString() ?? "Trống",
+            ),
+            _buildInfoField(
+              "Tỉnh/thành đang sinh sống",
+              ticket['city']?.toString() ?? "Trống",
+            ),
+            _buildInfoField(
+              "Giới tính",
+              ticket['gender']?.toString() ?? "Trống",
+            ),
+            _buildInfoField(
+              "Ngày sinh",
+              _formatDate(ticket['birthDate']?.toString() ?? ""),
+            ),
 
             const SizedBox(height: 80), // Padding for bottom bar
           ],
@@ -77,8 +126,16 @@ class TicketPersonalInfoScreen extends StatelessWidget {
           child: Row(
             children: [
               OutlinedButton.icon(
-                onPressed: () {
-                  // Thay đổi info action
+                onPressed: () async {
+                  final result = await Get.to(
+                    () => EditTicketPersonalInfoScreen(ticket: ticket),
+                  );
+                  if (result != null && result is Map) {
+                    setState(() {
+                      ticket.addAll(Map<String, dynamic>.from(result));
+                      _hasChanged = true;
+                    });
+                  }
                 },
                 icon: const Icon(
                   Icons.more_vert,
@@ -108,14 +165,15 @@ class TicketPersonalInfoScreen extends StatelessWidget {
           ),
         ),
       ),
+      ),
     );
   }
 
   String _formatDate(String dateStr) {
     if (dateStr.isEmpty || dateStr == "Trống") return "Trống";
     try {
-      final dt = DateTime.parse(dateStr);
-      return "${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year}";
+      final dt = DateTime.parse(dateStr).toLocal();
+      return "${dt.day.toString().padLeft(2, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.year}";
     } catch (e) {
       return dateStr;
     }

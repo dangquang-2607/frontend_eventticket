@@ -25,14 +25,14 @@ class UserModel {
       role: json['role'] ?? 'user',
       isLocked: json['isLocked'] ?? false,
       createdDate: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'])
+          ? DateTime.parse(json['createdAt']).toLocal()
           : (json['createdDate'] != null
-                ? DateTime.parse(json['createdDate'])
+                ? DateTime.parse(json['createdDate']).toLocal()
                 : DateTime.now()),
       lastLoginDate: json['lastLoginDate'] != null
-          ? DateTime.parse(json['lastLoginDate'])
+          ? DateTime.parse(json['lastLoginDate']).toLocal()
           : (json['lastLogin'] != null
-              ? DateTime.parse(json['lastLogin'])
+              ? DateTime.parse(json['lastLogin']).toLocal()
               : null),
     );
   }

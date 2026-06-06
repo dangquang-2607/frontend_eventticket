@@ -329,7 +329,7 @@ class _RevenueReportScreenState extends State<RevenueReportScreen> {
                             final date = DateTime.parse(dateStr);
                             return Padding(
                               padding: const EdgeInsets.only(top: 4.0),
-                              child: Text(DateFormat('dd/MM').format(date), style: const TextStyle(fontSize: 10)),
+                              child: Text(DateFormat('dd-MM').format(date), style: const TextStyle(fontSize: 10)),
                             );
                           } catch (_) {
                             return Text(dateStr.substring(5)); // Vd: 06-03

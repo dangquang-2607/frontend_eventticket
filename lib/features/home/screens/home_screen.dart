@@ -120,34 +120,34 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
 
       if (!success) {
-        SnackbarUtil.show( 
+        SnackbarUtil.show(
           "Thất bại",
           "Không thể cập nhật danh sách yêu thích. Vui lòng thử lại.",
           backgroundColor: Colors.redAccent,
           colorText: Colors.white,
-          
+
           duration: const Duration(seconds: 2),
         );
       } else {
         final actionText = wasFavorite ? "bỏ yêu thích" : "thêm vào yêu thích";
-        SnackbarUtil.show( 
+        SnackbarUtil.show(
           "Thành công",
           "Đã $actionText: ${event.title}",
           backgroundColor: AppColors.primary,
           colorText: Colors.white,
-          
+
           duration: const Duration(seconds: 2),
         );
       }
     } catch (e) {
       if (!mounted) return;
       debugPrint('[HomeScreen] _handleFavoriteToggle() error: $e');
-      SnackbarUtil.show( 
+      SnackbarUtil.show(
         "Lỗi",
         "Có lỗi xảy ra: $e",
         backgroundColor: Colors.redAccent,
         colorText: Colors.white,
-        
+
         duration: const Duration(seconds: 2),
       );
     }
@@ -160,7 +160,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
       if (!mounted) return;
       setState(() {
-        events = result.where((e) => e.computedStatus != 'Đã kết thúc').toList();
+        events = result
+            .where((e) => e.computedStatus != 'Đã kết thúc')
+            .toList();
         _applyFiltersAndSearch();
         isLoading = false;
       });
@@ -170,7 +172,7 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => isLoading = false);
-      SnackbarUtil.show( 
+      SnackbarUtil.show(
         "Lỗi",
         "Có lỗi xảy ra khi tải dữ liệu: $e",
         backgroundColor: Colors.redAccent,
@@ -355,13 +357,15 @@ class _HomeScreenState extends State<HomeScreen> {
                               icon: Icons.confirmation_number_outlined,
                               label: "Quản lý vé",
                               color: AppColors.primary,
-                              onTap: () => Get.toNamed(AppRoutes.ticketManagement),
+                              onTap: () =>
+                                  Get.toNamed(AppRoutes.ticketManagement),
                             ),
                             _buildSaaSAction(
                               icon: Icons.people_outline_rounded,
                               label: "Quản lý User",
                               color: AppColors.primaryDark,
-                              onTap: () => Get.toNamed(AppRoutes.userManagement),
+                              onTap: () =>
+                                  Get.toNamed(AppRoutes.userManagement),
                             ),
                             _buildSaaSAction(
                               icon: Icons.event_note_outlined,
@@ -385,7 +389,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               icon: Icons.local_offer_outlined,
                               label: "Mã giảm giá",
                               color: Colors.purple,
-                              onTap: () => Get.toNamed(AppRoutes.couponManagement),
+                              onTap: () =>
+                                  Get.toNamed(AppRoutes.couponManagement),
                             ),
                           ],
                         ),
@@ -518,7 +523,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           mainAxisSpacing: 12,
                           childAspectRatio: 0.61,
                         ),
-                    itemCount: filteredEvents.length > 6 ? 6 : filteredEvents.length,
+                    itemCount: filteredEvents.length > 6
+                        ? 6
+                        : filteredEvents.length,
                     itemBuilder: (context, index) {
                       return _buildSaaSNormalGridCard(filteredEvents[index]);
                     },
@@ -594,10 +601,7 @@ class _HomeScreenState extends State<HomeScreen> {
             itemCount: _bannerImages.length,
             itemBuilder: (context, index) {
               return Container(
-                margin: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 4,
-                ),
+                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
@@ -886,5 +890,4 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     });
   }
-
 }

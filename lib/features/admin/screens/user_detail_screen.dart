@@ -118,7 +118,7 @@ class _UserDetailScreenState extends State<UserDetailScreen>
         final endRaw = e['eventEndTime'];
         if (endRaw != null) {
           try {
-            final endDt = DateTime.parse(endRaw.toString());
+            final endDt = DateTime.parse(endRaw.toString()).toLocal();
             return endDt.isBefore(now);
           } catch (_) {}
         }
@@ -951,13 +951,13 @@ class _UserDetailScreenState extends State<UserDetailScreen>
     DateTime? startDt;
     DateTime? endDt;
     if (regDate != null) {
-      try { regDt = DateTime.parse(regDate.toString()); } catch (_) {}
+      try { regDt = DateTime.parse(regDate.toString()).toLocal(); } catch (_) {}
     }
     if (eventStart != null) {
-      try { startDt = DateTime.parse(eventStart.toString()); } catch (_) {}
+      try { startDt = DateTime.parse(eventStart.toString()).toLocal(); } catch (_) {}
     }
     if (eventEnd != null) {
-      try { endDt = DateTime.parse(eventEnd.toString()); } catch (_) {}
+      try { endDt = DateTime.parse(eventEnd.toString()).toLocal(); } catch (_) {}
     }
 
     // Xác định màu theo trạng thái
@@ -1194,10 +1194,10 @@ class _UserDetailScreenState extends State<UserDetailScreen>
     DateTime? startDt;
     DateTime? endDt;
     if (startTime != null) {
-      try { startDt = DateTime.parse(startTime.toString()); } catch (_) {}
+      try { startDt = DateTime.parse(startTime.toString()).toLocal(); } catch (_) {}
     }
     if (endTime != null) {
-      try { endDt = DateTime.parse(endTime.toString()); } catch (_) {}
+      try { endDt = DateTime.parse(endTime.toString()).toLocal(); } catch (_) {}
     }
 
     Color accentColor;

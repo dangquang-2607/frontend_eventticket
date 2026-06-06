@@ -54,18 +54,16 @@ class _AllEventsScreenState extends State<AllEventsScreen> {
       final result = await EventService.getEvents();
       if (!mounted) return;
       setState(() {
-        _allEvents = result.where((e) => e.computedStatus != 'Đã kết thúc').toList();
+        _allEvents = result
+            .where((e) => e.computedStatus != 'Đã kết thúc')
+            .toList();
         _applyFilter();
         _isLoading = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);
-      SnackbarUtil.show( 
-        'Lỗi',
-        'Không thể tải sự kiện: $e',
-        
-      );
+      SnackbarUtil.show('Lỗi', 'Không thể tải sự kiện: $e');
     }
   }
 
@@ -221,10 +219,12 @@ class _AllEventsScreenState extends State<AllEventsScreen> {
                                     (_, i) => EventCard(
                                       event: _paged[i],
                                       onTap: () {
-                                        Get.to(() => EventDetailScreen(
-                                              eventId: _paged[i].id!,
-                                              userRole: 'user',
-                                            ));
+                                        Get.to(
+                                          () => EventDetailScreen(
+                                            eventId: _paged[i].id!,
+                                            userRole: 'user',
+                                          ),
+                                        );
                                       },
                                     ),
                                     childCount: _paged.length,

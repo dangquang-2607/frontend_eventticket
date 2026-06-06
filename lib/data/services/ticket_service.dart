@@ -1,7 +1,6 @@
 import '../api/api_client.dart';
 import '../../core/constants/api_constants.dart';
 import '../models/ticket_type_model.dart';
-import '../models/ticket_model.dart';
 
 class TicketService {
   // ─── TICKET TYPES ──────────────────────────────────────────────────────────
@@ -29,7 +28,10 @@ class TicketService {
     required String name,
     required double price,
     required int quantity,
+    required DateTime startSaleDate,
+    required DateTime endSaleDate,
     String description = '',
+    bool isActive = true,
   }) async {
     final data = await ApiClient.post(
       '${AppConstants.eventsEndpoint}/$eventId/ticket-types',
@@ -38,6 +40,9 @@ class TicketService {
         'description': description,
         'price': price,
         'quantity': quantity,
+        'startSaleDate': startSaleDate.toIso8601String(),
+        'endSaleDate': endSaleDate.toIso8601String(),
+        'isActive': isActive,
       },
     );
     return TicketTypeModel.fromJson(data as Map<String, dynamic>);
@@ -50,12 +55,18 @@ class TicketService {
     double? price,
     int? quantity,
     String? description,
+    DateTime? startSaleDate,
+    DateTime? endSaleDate,
+    bool? isActive,
   }) async {
     final body = <String, dynamic>{};
     if (name != null) body['name'] = name;
     if (price != null) body['price'] = price;
     if (quantity != null) body['quantity'] = quantity;
     if (description != null) body['description'] = description;
+    if (startSaleDate != null) body['startSaleDate'] = startSaleDate.toIso8601String();
+    if (endSaleDate != null) body['endSaleDate'] = endSaleDate.toIso8601String();
+    if (isActive != null) body['isActive'] = isActive;
 
     final data = await ApiClient.put(
       '${AppConstants.ticketTypesEndpoint}/$id',
@@ -69,87 +80,7 @@ class TicketService {
     await ApiClient.delete('${AppConstants.ticketTypesEndpoint}/$id');
   }
 
-  // ─── TICKETS ───────────────────────────────────────────────────────────────
-
-  /// GET /api/tickets  (tuỳ chọn filter theo eventId)
-  static Future<List<TicketModel>> getTickets({int? eventId}) async {
-    final endpoint = eventId != null
-        ? '${AppConstants.eventsEndpoint}/$eventId/tickets'
-        : AppConstants.ticketsEndpoint;
-    final data = await ApiClient.get(endpoint);
-    final list = _toList(data);
-    return list.map((e) => TicketModel.fromJson(e)).toList();
-  }
-
-  /// POST /api/events/{eventId}/tickets
-  static Future<TicketModel> createTicket(
-    int eventId, {
-    required String ticketName,
-    required double price,
-    required int quantity,
-    required DateTime startSaleDate,
-    required DateTime endSaleDate,
-    String description = '',
-    bool isActive = true,
-  }) async {
-    final data = await ApiClient.post(
-      '${AppConstants.eventsEndpoint}/$eventId/tickets',
-      body: {
-        'ticketName': ticketName,
-        'price': price,
-        'quantity': quantity,
-        'description': description,
-        'startSaleDate': startSaleDate.toIso8601String(),
-        'endSaleDate': endSaleDate.toIso8601String(),
-        'isActive': isActive,
-      },
-    );
-    return TicketModel.fromJson(data as Map<String, dynamic>);
-  }
-
-  /// PUT /api/tickets/{id}
-  static Future<TicketModel> updateTicket(
-    int id, {
-    String? ticketName,
-    double? price,
-    int? quantity,
-    String? description,
-    DateTime? startSaleDate,
-    DateTime? endSaleDate,
-    bool? isActive,
-  }) async {
-    final body = <String, dynamic>{};
-    if (ticketName != null) body['ticketName'] = ticketName;
-    if (price != null) body['price'] = price;
-    if (quantity != null) body['quantity'] = quantity;
-    if (description != null) body['description'] = description;
-    if (startSaleDate != null) {
-      body['startSaleDate'] = startSaleDate.toIso8601String();
-    }
-    if (endSaleDate != null) {
-      body['endSaleDate'] = endSaleDate.toIso8601String();
-    }
-    if (isActive != null) body['isActive'] = isActive;
-
-    final data = await ApiClient.put(
-      '${AppConstants.ticketsEndpoint}/$id',
-      body: body,
-    );
-    return TicketModel.fromJson(data as Map<String, dynamic>);
-  }
-
-  /// DELETE /api/tickets/{id}
-  static Future<void> deleteTicket(int id) async {
-    await ApiClient.delete('${AppConstants.ticketsEndpoint}/$id');
-  }
-
-  /// PUT /api/tickets/{id}/toggle-status — Bật/tắt trạng thái bán vé
-  static Future<TicketModel> toggleTicketStatus(int id) async {
-    final data = await ApiClient.put(
-      '${AppConstants.ticketsEndpoint}/$id/toggle-status',
-    );
-    return TicketModel.fromJson(data as Map<String, dynamic>);
-  }
+  // ─── TICKETS (Removed as TicketModel is deprecated, now we fetch EventRegistrations) ───
 
   // ─── STATISTICS ────────────────────────────────────────────────────────────
 
