@@ -29,7 +29,7 @@ class _TicketPersonalInfoScreenState extends State<TicketPersonalInfoScreen> {
 
     return PopScope(
       canPop: false,
-      onPopInvoked: (didPop) {
+      onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
         Get.back(result: _hasChanged);
       },

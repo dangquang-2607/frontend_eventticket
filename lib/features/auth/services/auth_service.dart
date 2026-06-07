@@ -1,6 +1,6 @@
-import '../api/api_client.dart';
-import '../../core/constants/api_constants.dart';
-import '../models/login_response.dart';
+import 'package:event_ticket_app/core/network/api_client.dart';
+import 'package:event_ticket_app/core/constants/api_constants.dart';
+import 'package:event_ticket_app/features/auth/models/login_response.dart';
 
 class AuthService {
   /// Đăng nhập — trả về LoginResponse nếu thành công, null nếu thất bại

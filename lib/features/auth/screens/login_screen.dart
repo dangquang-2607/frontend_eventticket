@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/routes/app_routes.dart';
-import '../../../data/api/api_client.dart';
-import '../../../data/services/auth_service.dart';
+import 'package:event_ticket_app/core/network/api_client.dart';
+import 'package:event_ticket_app/features/auth/services/auth_service.dart';
 import 'package:get_storage/get_storage.dart';
-import '../../../data/controllers/user_controller.dart';
-import '../../../data/controllers/favorite_controller.dart';
+import 'package:event_ticket_app/features/shared/global_controllers/user_controller.dart';
+import 'package:event_ticket_app/features/shared/global_controllers/favorite_controller.dart';
 import 'package:event_ticket_app/core/utils/snackbar_util.dart';
 
 class LoginScreen extends StatefulWidget {

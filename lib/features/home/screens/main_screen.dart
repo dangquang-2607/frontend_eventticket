@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../data/controllers/user_controller.dart';
+import 'package:event_ticket_app/features/shared/global_controllers/user_controller.dart';
 import 'home_screen.dart';
 import 'favorite_events_screen.dart';
 import '../../profile/screens/my_tickets_screen.dart';

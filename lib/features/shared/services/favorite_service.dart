@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
-import '../api/api_client.dart';
-import '../../core/constants/api_constants.dart';
-import '../models/event_model.dart';
+import 'package:event_ticket_app/core/network/api_client.dart';
+import 'package:event_ticket_app/core/constants/api_constants.dart';
+import 'package:event_ticket_app/features/events/models/event_model.dart';
 
 class FavoriteService {
   static String get _baseUrl => "${AppConstants.apiBaseUrl}/favorites";

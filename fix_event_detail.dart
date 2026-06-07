@@ -74,5 +74,4 @@ void main() {
   }
 
   file.writeAsStringSync(content);
-  print('Updated event_detail_screen.dart');
 }

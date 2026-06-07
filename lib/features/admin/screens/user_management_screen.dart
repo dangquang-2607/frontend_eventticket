@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
-import '../../../data/services/admin_service.dart';
-import '../../../data/models/user_model.dart';
-import '../../../data/api/api_client.dart';
+import 'package:event_ticket_app/features/admin/services/admin_service.dart';
+import 'package:event_ticket_app/features/auth/models/user_model.dart';
+import 'package:event_ticket_app/core/network/api_client.dart';
 import 'user_detail_screen.dart';
 import 'package:event_ticket_app/core/utils/snackbar_util.dart';
 

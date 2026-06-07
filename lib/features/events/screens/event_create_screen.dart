@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
-import '../../../data/models/event_model.dart';
-import '../../../data/services/event_service.dart';
-import '../../../data/api/api_client.dart';
+import 'package:event_ticket_app/features/events/models/event_model.dart';
+import 'package:event_ticket_app/features/events/services/event_service.dart';
+import 'package:event_ticket_app/core/network/api_client.dart';
 
 class EventCreateScreen extends StatefulWidget {
   const EventCreateScreen({super.key});

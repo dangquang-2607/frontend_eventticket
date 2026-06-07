@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/api_constants.dart';
-import '../../../data/models/event_model.dart';
-import '../../../data/controllers/favorite_controller.dart';
-import '../../../core/utils/snackbar_util.dart';
+import 'package:event_ticket_app/core/constants/app_colors.dart';
+import 'package:event_ticket_app/core/constants/api_constants.dart';
+import 'package:event_ticket_app/features/events/models/event_model.dart';
+import 'package:event_ticket_app/features/shared/global_controllers/favorite_controller.dart';
+import 'package:event_ticket_app/core/utils/snackbar_util.dart';
 
 /// Card sự kiện 2 cột — dùng cho HomeScreen (featured) và AllEventsScreen
 class EventCard extends StatefulWidget {
@@ -21,7 +21,6 @@ class EventCard extends StatefulWidget {
 
 class _EventCardState extends State<EventCard>
     with SingleTickerProviderStateMixin {
-  final bool _isFavorite = false;
   late AnimationController _heartCtrl;
   late Animation<double> _heartScale;
 

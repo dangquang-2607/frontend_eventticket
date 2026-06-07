@@ -83,8 +83,8 @@ class Event {
   /// Admin không được mở lại khi bị lock vĩnh viễn.
   bool get isRegistrationPermanentlyLocked {
     final now = DateTime.now();
-    // P1: Sự kiện đã kết thúc
-    if (now.isAfter(endTime)) return true;
+    // P1: Sự kiện đã kết thúc hoặc còn dưới 1 ngày trước khi bắt đầu
+    if (now.isAfter(startTime.subtract(const Duration(days: 1))) || now.isAfter(endTime)) return true;
     // P2: Hết vé (maxTickets > 0 để tránh lỗi khi sự kiện miễn phí không giới hạn)
     if (maxTickets > 0 && registeredTickets >= maxTickets) return true;
     return false;
@@ -122,14 +122,14 @@ class Event {
 
   /// Nhãn trạng thái đăng ký — dùng chung cho bộ lọc và badge card.
   ///
-  /// - "Đang mở bán"             : isRegistrationOpen = true, chưa bị khóa P1/P2.
-  /// - "Sắp mở bán"              : isRegistrationOpen = false, chưa bị khóa P1/P2
-  ///                               (admin đóng thủ công hoặc auto-close 2 tháng).
-  /// - "Đã hết thời gian mở bán" : bị khóa vĩnh viễn (P1/P2) hoặc sự kiện đã kết thúc.
+  /// - "Đang mở bán"              : isRegistrationOpen = true, chưa bị khóa P1/P2.
+  /// - "Sắp mở bán"               : isRegistrationOpen = false, chưa bị khóa P1/P2
+  ///                                (admin đóng thủ công hoặc auto-close 2 tháng).
+  /// - "Đã hết thời gian đăng ký" : bị khóa vĩnh viễn (P1/P2) hoặc sự kiện đã kết thúc.
   String get registrationFilterStatus {
     // Nhóm 3: Đã đóng vĩnh viễn — không thể mở lại.
     if (computedStatus == 'Đã kết thúc' || isRegistrationPermanentlyLocked) {
-      return 'Đã hết thời gian mở bán';
+      return 'Đã hết thời gian đăng ký';
     }
 
     // Nhóm 2: Đang mở đăng ký (isRegistrationOpen = true, chưa bị P1/P2).

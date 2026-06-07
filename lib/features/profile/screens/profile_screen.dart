@@ -5,10 +5,10 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:event_ticket_app/core/constants/app_colors.dart';
 import 'package:event_ticket_app/features/profile/screens/change_email_screen.dart';
-import 'package:event_ticket_app/data/controllers/user_controller.dart';
+import 'package:event_ticket_app/features/shared/global_controllers/user_controller.dart';
 import 'my_tickets_screen.dart';
 import 'invoices_screen.dart';
-import 'package:event_ticket_app/data/controllers/favorite_controller.dart';
+import 'package:event_ticket_app/features/shared/global_controllers/favorite_controller.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool showBackButton;

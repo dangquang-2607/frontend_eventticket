@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-import '../../../data/services/invoice_service.dart';
-import '../../../data/models/invoice_model.dart';
-import '../../../data/api/api_client.dart';
+import 'package:event_ticket_app/features/profile/services/invoice_service.dart';
+import 'package:event_ticket_app/features/profile/models/invoice_model.dart';
+import 'package:event_ticket_app/core/network/api_client.dart';
 
 class InvoicesScreen extends StatefulWidget {
   const InvoicesScreen({super.key});
