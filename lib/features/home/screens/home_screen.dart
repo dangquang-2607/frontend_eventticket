@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/api_constants.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../data/services/event_service.dart';
 import '../../../data/models/event_model.dart';
@@ -371,7 +372,10 @@ class _HomeScreenState extends State<HomeScreen> {
                               icon: Icons.event_note_outlined,
                               label: "Sự kiện của tôi",
                               color: const Color(0xFF0D9488),
-                              onTap: () => Get.toNamed(AppRoutes.events),
+                              onTap: () async {
+                                await Get.toNamed(AppRoutes.events);
+                                fetchEvents();
+                              },
                             ),
                           ],
                         ),
@@ -682,9 +686,14 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
-          onTap: () => Get.to(
-            () => EventDetailScreen(eventId: event.id!, userRole: userRole),
-          ),
+          onTap: () async {
+            final result = await Get.to(
+              () => EventDetailScreen(eventId: event.id!, userRole: userRole),
+            );
+            if (result == true) {
+              fetchEvents();
+            }
+          },
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -698,10 +707,21 @@ class _HomeScreenState extends State<HomeScreen> {
                       borderRadius: const BorderRadius.vertical(
                         top: Radius.circular(20),
                       ),
-                      child: Image.asset(
-                        "assets/images/events/event.png",
-                        fit: BoxFit.cover,
-                      ),
+                      child: event.imageUrl != null && event.imageUrl!.isNotEmpty
+                          ? Image.network(
+                              '${AppConstants.baseStaticUrl}${event.imageUrl}',
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Image.asset(
+                                  "assets/images/events/event.png",
+                                  fit: BoxFit.cover,
+                                );
+                              },
+                            )
+                          : Image.asset(
+                              "assets/images/events/event.png",
+                              fit: BoxFit.cover,
+                            ),
                     ),
                     Positioned(
                       top: 8,

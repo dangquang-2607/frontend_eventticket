@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/api_constants.dart';
 import '../../../data/models/event_model.dart';
 import '../../../data/controllers/favorite_controller.dart';
 import '../../events/screens/event_detail_screen.dart';
@@ -172,10 +173,21 @@ class _FavoriteEventsScreenState extends State<FavoriteEventsScreen> {
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(20),
                     ),
-                    child: Image.asset(
-                      "assets/images/events/event.png",
-                      fit: BoxFit.cover,
-                    ),
+                    child: event.imageUrl != null && event.imageUrl!.isNotEmpty
+                        ? Image.network(
+                            '${AppConstants.baseStaticUrl}${event.imageUrl}',
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Image.asset(
+                                "assets/images/events/event.png",
+                                fit: BoxFit.cover,
+                              );
+                            },
+                          )
+                        : Image.asset(
+                            "assets/images/events/event.png",
+                            fit: BoxFit.cover,
+                          ),
                   ),
                   Positioned(
                     top: 8,

@@ -4,6 +4,7 @@ import 'package:get_storage/get_storage.dart';
 import 'package:intl/intl.dart';
 import '../../../data/services/event_service.dart';
 import '../../../data/models/event_model.dart';
+import '../../../core/constants/api_constants.dart';
 import 'event_detail_screen.dart';
 import 'event_create_screen.dart';
 import '../../../core/utils/snackbar_util.dart';
@@ -146,6 +147,25 @@ class _EventListScreenState extends State<EventListScreen> {
           }
 
           final events = snapshot.data!;
+          final now = DateTime.now();
+          final activeEvents = events.where((e) => e.endTime.isAfter(now)).toList();
+
+          if (activeEvents.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.event_busy_outlined, size: 64, color: textSecondary.withValues(alpha: 0.3)),
+                  const SizedBox(height: 16),
+                  const Text(
+                    "Không có sự kiện nào đang diễn ra hoặc sắp diễn ra",
+                    style: TextStyle(fontSize: 16, color: textSecondary, fontWeight: FontWeight.w500),
+                  ),
+                ],
+              ),
+            );
+          }
+
           return RefreshIndicator(
             onRefresh: () async {
               _loadEvents();
@@ -154,9 +174,9 @@ class _EventListScreenState extends State<EventListScreen> {
             backgroundColor: cardColor,
             child: ListView.builder(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              itemCount: events.length,
+              itemCount: activeEvents.length,
               itemBuilder: (context, index) {
-                final event = events[index];
+                final event = activeEvents[index];
                 return _buildEventCard(event, userRole);
               },
             ),
@@ -204,15 +224,29 @@ class _EventListScreenState extends State<EventListScreen> {
           padding: const EdgeInsets.all(12.0),
           child: Row(
             children: [
-              // Event Thumbnail
               ClipRRect(
                 borderRadius: BorderRadius.circular(16),
-                child: Image.asset(
-                  "assets/images/events/event.png",
-                  width: 80,
-                  height: 80,
-                  fit: BoxFit.cover,
-                ),
+                child: event.imageUrl != null && event.imageUrl!.isNotEmpty
+                    ? Image.network(
+                        '${AppConstants.baseStaticUrl}${event.imageUrl}',
+                        width: 80,
+                        height: 80,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Image.asset(
+                            "assets/images/events/event.png",
+                            width: 80,
+                            height: 80,
+                            fit: BoxFit.cover,
+                          );
+                        },
+                      )
+                    : Image.asset(
+                        "assets/images/events/event.png",
+                        width: 80,
+                        height: 80,
+                        fit: BoxFit.cover,
+                      ),
               ),
               const SizedBox(width: 16),
               // Event Info

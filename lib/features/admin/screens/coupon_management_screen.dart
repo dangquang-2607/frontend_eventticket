@@ -70,11 +70,16 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
     final q = _searchController.text.toUpperCase().trim();
     setState(() {
       _filteredCoupons = _allCoupons.where((c) {
-        final matchStatus = _statusFilter == 'all' ||
-            (_statusFilter == 'active' && c.isActive && c.endDate.isAfter(DateTime.now())) ||
-            (_statusFilter == 'inactive' && (!c.isActive || c.endDate.isBefore(DateTime.now())));
+        final matchStatus =
+            _statusFilter == 'all' ||
+            (_statusFilter == 'active' &&
+                c.isActive &&
+                c.endDate.isAfter(DateTime.now())) ||
+            (_statusFilter == 'inactive' &&
+                (!c.isActive || c.endDate.isBefore(DateTime.now())));
 
-        final matchSearch = q.isEmpty ||
+        final matchSearch =
+            q.isEmpty ||
             c.code.toUpperCase().contains(q) ||
             c.discountType.toUpperCase().contains(q);
 
@@ -97,24 +102,24 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
         if (i != -1) _allCoupons[i] = updated;
         _applyFilter();
       });
-      SnackbarUtil.show( 
+      SnackbarUtil.show(
         'Đã cập nhật',
         updated.isActive
             ? 'Đã kích hoạt mã ${coupon.code}'
             : 'Đã vô hiệu hóa mã ${coupon.code}',
         backgroundColor: updated.isActive ? Colors.green : Colors.orange,
         colorText: Colors.white,
-        
+
         margin: const EdgeInsets.all(16),
       );
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _processingIds.remove(coupon.id));
-      SnackbarUtil.show( 'Lỗi', e.message);
+      SnackbarUtil.show('Lỗi', e.message);
     } catch (_) {
       if (!mounted) return;
       setState(() => _processingIds.remove(coupon.id));
-      SnackbarUtil.show( 'Lỗi', 'Không thể thay đổi trạng thái mã giảm giá.');
+      SnackbarUtil.show('Lỗi', 'Không thể thay đổi trạng thái mã giảm giá.');
     }
   }
 
@@ -128,22 +133,22 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
         _allCoupons.removeWhere((c) => c.id == coupon.id);
         _applyFilter();
       });
-      SnackbarUtil.show( 
+      SnackbarUtil.show(
         'Thành công',
         'Đã xóa vĩnh viễn mã giảm giá ${coupon.code}',
         backgroundColor: Colors.red.shade600,
         colorText: Colors.white,
-        
+
         margin: const EdgeInsets.all(16),
       );
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _processingIds.remove(coupon.id));
-      SnackbarUtil.show( 'Lỗi', e.message);
+      SnackbarUtil.show('Lỗi', e.message);
     } catch (_) {
       if (!mounted) return;
       setState(() => _processingIds.remove(coupon.id));
-      SnackbarUtil.show( 'Lỗi', 'Không thể xóa mã giảm giá.');
+      SnackbarUtil.show('Lỗi', 'Không thể xóa mã giảm giá.');
     }
   }
 
@@ -158,7 +163,9 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
             Text('Xóa mã giảm giá?'),
           ],
         ),
-        content: Text('Bạn có chắc chắn muốn xóa mã "${coupon.code}" không? Hành động này không thể hoàn tác.'),
+        content: Text(
+          'Bạn có chắc chắn muốn xóa mã "${coupon.code}" không? Hành động này không thể hoàn tác.',
+        ),
         actions: [
           TextButton(onPressed: () => Get.back(), child: const Text('Hủy')),
           ElevatedButton(
@@ -169,7 +176,9 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             child: const Text('Xóa'),
           ),
@@ -181,17 +190,28 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
   void _showCouponFormDialog({CouponModel? coupon}) {
     final formKey = GlobalKey<FormState>();
     final codeCtrl = TextEditingController(text: coupon?.code ?? '');
-    final valueCtrl = TextEditingController(text: coupon != null ? coupon.value.toStringAsFixed(0) : '');
-    final minOrderCtrl = TextEditingController(text: coupon != null ? coupon.minOrderAmount.toStringAsFixed(0) : '0');
-    final maxDiscountCtrl = TextEditingController(text: coupon?.maxDiscountAmount != null ? coupon!.maxDiscountAmount!.toStringAsFixed(0) : '');
-    final usageLimitCtrl = TextEditingController(text: coupon?.usageLimit != null ? coupon!.usageLimit.toString() : '');
+    final valueCtrl = TextEditingController(
+      text: coupon != null ? coupon.value.toStringAsFixed(0) : '',
+    );
+    final minOrderCtrl = TextEditingController(
+      text: coupon != null ? coupon.minOrderAmount.toStringAsFixed(0) : '0',
+    );
+    final maxDiscountCtrl = TextEditingController(
+      text: coupon?.maxDiscountAmount != null
+          ? coupon!.maxDiscountAmount!.toStringAsFixed(0)
+          : '',
+    );
+    final usageLimitCtrl = TextEditingController(
+      text: coupon?.usageLimit != null ? coupon!.usageLimit.toString() : '',
+    );
 
     String discountType = coupon?.discountType ?? 'Percentage';
     if (discountType != 'Percentage' && discountType != 'Fixed') {
       discountType = 'Fixed';
     }
     DateTime startDate = coupon?.startDate ?? DateTime.now();
-    DateTime endDate = coupon?.endDate ?? DateTime.now().add(const Duration(days: 30));
+    DateTime endDate =
+        coupon?.endDate ?? DateTime.now().add(const Duration(days: 30));
     bool isActive = coupon?.isActive ?? true;
 
     bool isSubmitting = false;
@@ -222,7 +242,14 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
             );
             if (picked != null) {
               setD(() {
-                startDate = DateTime(picked.year, picked.month, picked.day, 0, 0, 0);
+                startDate = DateTime(
+                  picked.year,
+                  picked.month,
+                  picked.day,
+                  0,
+                  0,
+                  0,
+                );
                 if (endDate.isBefore(startDate)) {
                   endDate = startDate.add(const Duration(days: 1));
                 }
@@ -251,13 +278,22 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
             );
             if (picked != null) {
               setD(() {
-                endDate = DateTime(picked.year, picked.month, picked.day, 23, 59, 59);
+                endDate = DateTime(
+                  picked.year,
+                  picked.month,
+                  picked.day,
+                  23,
+                  59,
+                  59,
+                );
               });
             }
           }
 
           return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
             title: Text(
               coupon == null ? '➕ Thêm mã giảm giá' : '✏️ Sửa mã giảm giá',
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
@@ -280,8 +316,10 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                           prefixIcon: Icon(Icons.label_outline_rounded),
                         ),
                         validator: (v) {
-                          if (v == null || v.trim().isEmpty) return 'Nhập mã giảm giá';
-                          if (v.trim().contains(' ')) return 'Mã không được chứa khoảng trắng';
+                          if (v == null || v.trim().isEmpty)
+                            return 'Nhập mã giảm giá';
+                          if (v.trim().contains(' '))
+                            return 'Mã không được chứa khoảng trắng';
                           return null;
                         },
                       ),
@@ -290,14 +328,26 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                       // Discount Type Dropdown
                       DropdownButtonFormField<String>(
                         isExpanded: true,
-                        value: discountType,
+                        initialValue: discountType,
                         decoration: const InputDecoration(
                           labelText: 'Loại giảm giá',
                           prefixIcon: Icon(Icons.rule_rounded),
                         ),
                         items: const [
-                          DropdownMenuItem(value: 'Percentage', child: Text('Giảm theo phần trăm (%)', overflow: TextOverflow.ellipsis)),
-                          DropdownMenuItem(value: 'Fixed', child: Text('Giảm số tiền cố định (đ)', overflow: TextOverflow.ellipsis)),
+                          DropdownMenuItem(
+                            value: 'Percentage',
+                            child: Text(
+                              'Giảm theo phần trăm (%)',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          DropdownMenuItem(
+                            value: 'Fixed',
+                            child: Text(
+                              'Giảm số tiền cố định (đ)',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                         ],
                         onChanged: (val) {
                           if (val != null) {
@@ -317,14 +367,18 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                         controller: valueCtrl,
                         keyboardType: TextInputType.number,
                         decoration: InputDecoration(
-                          labelText: discountType == 'Percentage' ? 'Mức giảm (%) *' : 'Mức giảm (đ) *',
+                          labelText: discountType == 'Percentage'
+                              ? 'Mức giảm (%) *'
+                              : 'Mức giảm (đ) *',
                           prefixIcon: const Icon(Icons.attach_money_rounded),
                         ),
                         validator: (v) {
                           if (v == null || v.isEmpty) return 'Nhập mức giảm';
                           final val = double.tryParse(v);
-                          if (val == null || val <= 0) return 'Mức giảm phải lớn hơn 0';
-                          if (discountType == 'Percentage' && val > 100) return 'Không vượt quá 100%';
+                          if (val == null || val <= 0)
+                            return 'Mức giảm phải lớn hơn 0';
+                          if (discountType == 'Percentage' && val > 100)
+                            return 'Không vượt quá 100%';
                           return null;
                         },
                       ),
@@ -342,7 +396,8 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                           validator: (v) {
                             if (v != null && v.isNotEmpty) {
                               final val = double.tryParse(v);
-                              if (val == null || val <= 0) return 'Số tiền tối đa phải lớn hơn 0';
+                              if (val == null || val <= 0)
+                                return 'Số tiền tối đa phải lớn hơn 0';
                             }
                             return null;
                           },
@@ -359,9 +414,11 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                           prefixIcon: Icon(Icons.shopping_bag_outlined),
                         ),
                         validator: (v) {
-                          if (v == null || v.isEmpty) return 'Nhập đơn tối thiểu';
+                          if (v == null || v.isEmpty)
+                            return 'Nhập đơn tối thiểu';
                           final val = double.tryParse(v);
-                          if (val == null || val < 0) return 'Giá trị không hợp lệ';
+                          if (val == null || val < 0)
+                            return 'Giá trị không hợp lệ';
                           return null;
                         },
                       ),
@@ -378,7 +435,8 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                         validator: (v) {
                           if (v != null && v.isNotEmpty) {
                             final val = int.tryParse(v);
-                            if (val == null || val <= 0) return 'Số lượt phải lớn hơn 0';
+                            if (val == null || val <= 0)
+                              return 'Số lượt phải lớn hơn 0';
                           }
                           return null;
                         },
@@ -388,7 +446,11 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                       // Dates Selectors
                       const Text(
                         'Thời hạn áp dụng',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.textSecondary),
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Row(
@@ -397,16 +459,30 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                             child: OutlinedButton(
                               onPressed: pickStartDate,
                               style: OutlinedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(vertical: 12),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
                               ),
                               child: Column(
                                 children: [
-                                  const Text('Bắt đầu', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                                  const Text(
+                                    'Bắt đầu',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: Colors.grey,
+                                    ),
+                                  ),
                                   const SizedBox(height: 2),
                                   Text(
                                     df.format(startDate),
-                                    style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary, fontSize: 12),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.textPrimary,
+                                      fontSize: 12,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -417,16 +493,30 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                             child: OutlinedButton(
                               onPressed: pickEndDate,
                               style: OutlinedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(vertical: 12),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
                               ),
                               child: Column(
                                 children: [
-                                  const Text('Kết thúc', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                                  const Text(
+                                    'Kết thúc',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: Colors.grey,
+                                    ),
+                                  ),
                                   const SizedBox(height: 2),
                                   Text(
                                     df.format(endDate),
-                                    style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary, fontSize: 12),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.textPrimary,
+                                      fontSize: 12,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -440,7 +530,10 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Kích hoạt hoạt động', style: TextStyle(fontWeight: FontWeight.w500)),
+                          const Text(
+                            'Kích hoạt hoạt động',
+                            style: TextStyle(fontWeight: FontWeight.w500),
+                          ),
                           Switch(
                             value: isActive,
                             activeThumbColor: AppColors.primary,
@@ -470,11 +563,15 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                             code: codeCtrl.text.trim().toUpperCase(),
                             discountType: discountType,
                             value: double.parse(valueCtrl.text),
-                            maxDiscountAmount: maxDiscountCtrl.text.isNotEmpty ? double.parse(maxDiscountCtrl.text) : null,
+                            maxDiscountAmount: maxDiscountCtrl.text.isNotEmpty
+                                ? double.parse(maxDiscountCtrl.text)
+                                : null,
                             minOrderAmount: double.parse(minOrderCtrl.text),
                             startDate: startDate,
                             endDate: endDate,
-                            usageLimit: usageLimitCtrl.text.isNotEmpty ? int.parse(usageLimitCtrl.text) : null,
+                            usageLimit: usageLimitCtrl.text.isNotEmpty
+                                ? int.parse(usageLimitCtrl.text)
+                                : null,
                             usageCount: coupon?.usageCount ?? 0,
                             isActive: isActive,
                             createdAt: coupon?.createdAt ?? DateTime.now(),
@@ -484,7 +581,10 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                           if (coupon == null) {
                             result = await CouponService.createCoupon(data);
                           } else {
-                            result = await CouponService.updateCoupon(coupon.id, data);
+                            result = await CouponService.updateCoupon(
+                              coupon.id,
+                              data,
+                            );
                           }
 
                           Get.back();
@@ -493,38 +593,50 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                             if (coupon == null) {
                               _allCoupons.insert(0, result);
                             } else {
-                              final idx = _allCoupons.indexWhere((c) => c.id == coupon.id);
+                              final idx = _allCoupons.indexWhere(
+                                (c) => c.id == coupon.id,
+                              );
                               if (idx != -1) _allCoupons[idx] = result;
                             }
                             _applyFilter();
                           });
 
-                          SnackbarUtil.show( 
+                          SnackbarUtil.show(
                             'Thành công',
-                            coupon == null ? 'Đã thêm mã giảm giá ${result.code}' : 'Đã sửa mã giảm giá ${result.code}',
+                            coupon == null
+                                ? 'Đã thêm mã giảm giá ${result.code}'
+                                : 'Đã sửa mã giảm giá ${result.code}',
                             backgroundColor: Colors.green,
                             colorText: Colors.white,
-                            
+
                             margin: const EdgeInsets.all(16),
                           );
                         } on ApiException catch (e) {
                           setD(() => isSubmitting = false);
-                          SnackbarUtil.show( 'Lỗi', e.message);
+                          SnackbarUtil.show('Lỗi', e.message);
                         } catch (e) {
                           setD(() => isSubmitting = false);
-                          SnackbarUtil.show( 'Lỗi', 'Không thể lưu mã giảm giá: $e');
+                          SnackbarUtil.show(
+                            'Lỗi',
+                            'Không thể lưu mã giảm giá: $e',
+                          );
                         }
                       },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
                 child: isSubmitting
                     ? const SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
                       )
                     : const Text('Lưu'),
               ),
@@ -568,7 +680,11 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
           icon: const Icon(Icons.add_box_outlined, color: Colors.white),
           label: const Text(
             'Thêm coupon',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 0.2),
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 0.2,
+            ),
           ),
         ),
       ),
@@ -578,7 +694,11 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
         scrolledUnderElevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: textPrimary, size: 18),
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            color: textPrimary,
+            size: 18,
+          ),
           onPressed: () => Get.back(),
         ),
         title: const Text(
@@ -596,7 +716,9 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.primary),
+      );
     }
     if (_errorMessage != null) {
       return _buildErrorState();
@@ -627,7 +749,9 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
 
   Widget _buildStatsDashboard() {
     final totalCount = _allCoupons.length;
-    final activeCount = _allCoupons.where((c) => c.isActive && c.endDate.isAfter(DateTime.now())).length;
+    final activeCount = _allCoupons
+        .where((c) => c.isActive && c.endDate.isAfter(DateTime.now()))
+        .length;
 
     return Container(
       margin: const EdgeInsets.all(16),
@@ -691,12 +815,20 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
           children: [
             Text(
               title,
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 11, fontWeight: FontWeight.w500),
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+              ),
             ),
             const SizedBox(height: 2),
             Text(
               value,
-              style: const TextStyle(color: AppColors.textPrimary, fontSize: 18, fontWeight: FontWeight.bold),
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ],
         ),
@@ -713,10 +845,18 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
         decoration: InputDecoration(
           hintText: 'Tìm kiếm mã giảm giá...',
           hintStyle: const TextStyle(color: Colors.grey),
-          prefixIcon: const Icon(Icons.search_rounded, color: Colors.grey, size: 20),
+          prefixIcon: const Icon(
+            Icons.search_rounded,
+            color: Colors.grey,
+            size: 20,
+          ),
           suffixIcon: _searchController.text.isNotEmpty
               ? IconButton(
-                  icon: const Icon(Icons.clear_rounded, size: 18, color: Colors.grey),
+                  icon: const Icon(
+                    Icons.clear_rounded,
+                    size: 18,
+                    color: Colors.grey,
+                  ),
                   onPressed: () => _searchController.clear(),
                 )
               : null,
@@ -799,7 +939,8 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
         ? '${coupon.value.toStringAsFixed(0)}%'
         : '${nf.format(coupon.value)}đ';
 
-    final maxText = coupon.discountType == 'Percentage' && coupon.maxDiscountAmount != null
+    final maxText =
+        coupon.discountType == 'Percentage' && coupon.maxDiscountAmount != null
         ? ' (Tối đa ${nf.format(coupon.maxDiscountAmount)}đ)'
         : '';
 
@@ -807,7 +948,8 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
         ? 'Đơn từ ${nf.format(coupon.minOrderAmount)}đ'
         : 'Mọi đơn hàng';
 
-    final validityText = 'HSD: ${df.format(coupon.startDate)} - ${df.format(coupon.endDate)}';
+    final validityText =
+        'HSD: ${df.format(coupon.startDate)} - ${df.format(coupon.endDate)}';
 
     final isExpired = coupon.endDate.isBefore(DateTime.now());
     final displayActive = coupon.isActive && !isExpired;
@@ -823,7 +965,9 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: displayActive ? AppColors.primary.withValues(alpha: 0.15) : AppColors.border,
+          color: displayActive
+              ? AppColors.primary.withValues(alpha: 0.15)
+              : AppColors.border,
           width: displayActive ? 1.5 : 1.0,
         ),
         boxShadow: [
@@ -846,9 +990,14 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                 children: [
                   // Badge style icon
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
-                      color: displayActive ? AppColors.primary.withValues(alpha: 0.08) : Colors.grey.shade100,
+                      color: displayActive
+                          ? AppColors.primary.withValues(alpha: 0.08)
+                          : Colors.grey.shade100,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
@@ -870,21 +1019,32 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                color: displayActive ? AppColors.primary : AppColors.textPrimary,
+                                color: displayActive
+                                    ? AppColors.primary
+                                    : AppColors.textPrimary,
                               ),
                             ),
                             const SizedBox(width: 6),
                             if (isExpired)
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
                                 decoration: BoxDecoration(
                                   color: Colors.red.shade50,
                                   borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: Colors.red.shade100),
+                                  border: Border.all(
+                                    color: Colors.red.shade100,
+                                  ),
                                 ),
                                 child: Text(
                                   'Hết hạn',
-                                  style: TextStyle(fontSize: 9, color: Colors.red.shade700, fontWeight: FontWeight.bold),
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    color: Colors.red.shade700,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                           ],
@@ -892,12 +1052,19 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                         const SizedBox(height: 4),
                         Text(
                           'Giảm $discountText$maxText',
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           '$minOrderText • $validityText',
-                          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       ],
                     ),
@@ -907,13 +1074,18 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                     const SizedBox(
                       width: 32,
                       height: 32,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.primary,
+                      ),
                     )
                   else
                     Switch(
                       value: coupon.isActive,
                       activeThumbColor: AppColors.primary,
-                      onChanged: isExpired ? null : (_) => _toggleActiveStatus(coupon),
+                      onChanged: isExpired
+                          ? null
+                          : (_) => _toggleActiveStatus(coupon),
                     ),
                 ],
               ),
@@ -921,7 +1093,10 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
             // Usage Progress
             if (coupon.usageLimit != null) ...[
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
                 child: Row(
                   children: [
                     Expanded(
@@ -940,7 +1115,11 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                     const SizedBox(width: 10),
                     Text(
                       '${coupon.usageCount}/${coupon.usageLimit}',
-                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   ],
                 ),
@@ -950,7 +1129,9 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
             Container(
               decoration: const BoxDecoration(
                 color: Color(0xFFF8FAFC),
-                border: Border(top: BorderSide(color: AppColors.border, width: 0.8)),
+                border: Border(
+                  top: BorderSide(color: AppColors.border, width: 0.8),
+                ),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: Row(
@@ -962,7 +1143,10 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                     label: const Text('Sửa', style: TextStyle(fontSize: 12)),
                     style: TextButton.styleFrom(
                       foregroundColor: AppColors.primary,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -972,7 +1156,10 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                     label: const Text('Xóa', style: TextStyle(fontSize: 12)),
                     style: TextButton.styleFrom(
                       foregroundColor: Colors.red.shade700,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
                     ),
                   ),
                 ],
@@ -991,12 +1178,19 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.error_outline_rounded, size: 64, color: Colors.red.shade300),
+            Icon(
+              Icons.error_outline_rounded,
+              size: 64,
+              color: Colors.red.shade300,
+            ),
             const SizedBox(height: 16),
             Text(
               _errorMessage!,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
+              style: const TextStyle(
+                fontSize: 15,
+                color: AppColors.textSecondary,
+              ),
             ),
             const SizedBox(height: 24),
             ElevatedButton.icon(
@@ -1006,7 +1200,9 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
             ),
           ],
@@ -1022,11 +1218,20 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
         Center(
           child: Column(
             children: [
-              Icon(Icons.local_offer_outlined, size: 64, color: Colors.grey[400]),
+              Icon(
+                Icons.local_offer_outlined,
+                size: 64,
+                color: Colors.grey[400],
+              ),
               const SizedBox(height: 16),
               Text(
-                _searchController.text.isNotEmpty ? 'Không tìm thấy kết quả.' : 'Không có mã giảm giá nào.',
-                style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
+                _searchController.text.isNotEmpty
+                    ? 'Không tìm thấy kết quả.'
+                    : 'Không có mã giảm giá nào.',
+                style: const TextStyle(
+                  fontSize: 15,
+                  color: AppColors.textSecondary,
+                ),
               ),
             ],
           ),

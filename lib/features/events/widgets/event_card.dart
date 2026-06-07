@@ -21,7 +21,7 @@ class EventCard extends StatefulWidget {
 
 class _EventCardState extends State<EventCard>
     with SingleTickerProviderStateMixin {
-  bool _isFavorite = false;
+  final bool _isFavorite = false;
   late AnimationController _heartCtrl;
   late Animation<double> _heartScale;
 
@@ -144,8 +144,11 @@ class _EventCardState extends State<EventCard>
                           ],
                         ),
                         child: Obx(() {
-                          final favoriteController = Get.find<FavoriteController>();
-                          final isFavorite = favoriteController.isFavorite(widget.event.id!);
+                          final favoriteController =
+                              Get.find<FavoriteController>();
+                          final isFavorite = favoriteController.isFavorite(
+                            widget.event.id!,
+                          );
                           return Icon(
                             isFavorite
                                 ? Icons.favorite_rounded
@@ -251,7 +254,9 @@ class _EventCardState extends State<EventCard>
                               borderRadius: BorderRadius.circular(10),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.bookingBlue.withValues(alpha: 0.30),
+                                  color: AppColors.bookingBlue.withValues(
+                                    alpha: 0.30,
+                                  ),
                                   blurRadius: 6,
                                   offset: const Offset(0, 2),
                                 ),
@@ -386,17 +391,14 @@ class _EventBannerImage extends StatelessWidget {
   }
 
   Widget _defaultBanner() => Image.asset(
-        'assets/images/events/event.png',
-        height: 108,
-        width: double.infinity,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => Container(
-          height: 108,
-          color: Colors.grey.shade200,
-          child: const Icon(
-            Icons.image_not_supported_rounded,
-            color: Colors.grey,
-          ),
-        ),
-      );
+    'assets/images/events/event.png',
+    height: 108,
+    width: double.infinity,
+    fit: BoxFit.cover,
+    errorBuilder: (_, __, ___) => Container(
+      height: 108,
+      color: Colors.grey.shade200,
+      child: const Icon(Icons.image_not_supported_rounded, color: Colors.grey),
+    ),
+  );
 }

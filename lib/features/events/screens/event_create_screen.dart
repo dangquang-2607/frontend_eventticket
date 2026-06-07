@@ -6,7 +6,6 @@ import 'package:intl/intl.dart';
 import '../../../data/models/event_model.dart';
 import '../../../data/services/event_service.dart';
 import '../../../data/api/api_client.dart';
-import '../../../core/constants/api_constants.dart';
 
 class EventCreateScreen extends StatefulWidget {
   const EventCreateScreen({super.key});
@@ -51,9 +50,9 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Lỗi chọn ảnh: $e")),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text("Lỗi chọn ảnh: $e")));
       }
     }
   }
@@ -136,22 +135,22 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
         Navigator.pop(context, true);
       } else {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Tạo sự kiện thất bại")),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text("Tạo sự kiện thất bại")));
       }
     } on ApiException catch (e) {
       setState(() => isLoading = false);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
     } catch (e) {
       setState(() => isLoading = false);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Lỗi: $e")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Lỗi: $e")));
     }
   }
 
@@ -217,7 +216,10 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
         prefixIcon: Icon(icon, color: textSecondary, size: 20),
         filled: true,
         fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: borderSlate, width: 1),
@@ -246,7 +248,11 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
         scrolledUnderElevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: textPrimary, size: 18),
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            color: textPrimary,
+            size: 18,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         titleTextStyle: const TextStyle(
@@ -287,7 +293,11 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.image_rounded, color: primaryAmethyst, size: 20),
+                          const Icon(
+                            Icons.image_rounded,
+                            color: primaryAmethyst,
+                            size: 20,
+                          ),
                           const SizedBox(width: 8),
                           const Text(
                             "Ảnh banner sự kiện",
@@ -349,7 +359,9 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                                               end: Alignment.bottomCenter,
                                               colors: [
                                                 Colors.transparent,
-                                                Colors.black.withValues(alpha: 0.35),
+                                                Colors.black.withValues(
+                                                  alpha: 0.35,
+                                                ),
                                               ],
                                             ),
                                           ),
@@ -400,7 +412,9 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                                     Container(
                                       padding: const EdgeInsets.all(16),
                                       decoration: BoxDecoration(
-                                        color: primaryAmethyst.withValues(alpha: 0.08),
+                                        color: primaryAmethyst.withValues(
+                                          alpha: 0.08,
+                                        ),
                                         shape: BoxShape.circle,
                                       ),
                                       child: const Icon(
@@ -466,27 +480,46 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                       // Tiêu đề sự kiện
                       TextFormField(
                         controller: titleCtrl,
-                        decoration: inputStyle("Tiêu đề sự kiện *", Icons.title_rounded),
-                        style: const TextStyle(color: textPrimary, fontSize: 15),
-                        validator: (v) =>
-                            v == null || v.isEmpty ? "Vui lòng nhập tiêu đề" : null,
+                        decoration: inputStyle(
+                          "Tiêu đề sự kiện *",
+                          Icons.title_rounded,
+                        ),
+                        style: const TextStyle(
+                          color: textPrimary,
+                          fontSize: 15,
+                        ),
+                        validator: (v) => v == null || v.isEmpty
+                            ? "Vui lòng nhập tiêu đề"
+                            : null,
                       ),
                       const SizedBox(height: 16),
 
                       // Mô tả
                       TextFormField(
                         controller: descCtrl,
-                        decoration: inputStyle("Mô tả sự kiện", Icons.description_rounded),
+                        decoration: inputStyle(
+                          "Mô tả sự kiện",
+                          Icons.description_rounded,
+                        ),
                         maxLines: 4,
-                        style: const TextStyle(color: textPrimary, fontSize: 15),
+                        style: const TextStyle(
+                          color: textPrimary,
+                          fontSize: 15,
+                        ),
                       ),
                       const SizedBox(height: 16),
 
                       // Địa điểm
                       TextFormField(
                         controller: locationCtrl,
-                        decoration: inputStyle("Địa điểm", Icons.location_on_rounded),
-                        style: const TextStyle(color: textPrimary, fontSize: 15),
+                        decoration: inputStyle(
+                          "Địa điểm",
+                          Icons.location_on_rounded,
+                        ),
+                        style: const TextStyle(
+                          color: textPrimary,
+                          fontSize: 15,
+                        ),
                       ),
                       const SizedBox(height: 16),
 
@@ -494,9 +527,17 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                       TextFormField(
                         controller: maxTicketsCtrl,
                         keyboardType: TextInputType.number,
-                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                        decoration: inputStyle("Số lượng vé tối đa *", Icons.confirmation_number_rounded),
-                        style: const TextStyle(color: textPrimary, fontSize: 15),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        decoration: inputStyle(
+                          "Số lượng vé tối đa *",
+                          Icons.confirmation_number_rounded,
+                        ),
+                        style: const TextStyle(
+                          color: textPrimary,
+                          fontSize: 15,
+                        ),
                         validator: (v) {
                           if (v == null || v.isEmpty) {
                             return "Vui lòng nhập số lượng vé";
@@ -515,12 +556,22 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                       // Giá vé
                       TextFormField(
                         controller: priceCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
                         inputFormatters: [
-                          FilteringTextInputFormatter.allow(RegExp(r'^\d+(\.\d{0,2})?$')),
+                          FilteringTextInputFormatter.allow(
+                            RegExp(r'^\d+(\.\d{0,2})?$'),
+                          ),
                         ],
-                        decoration: inputStyle("Giá vé (đ) *", Icons.local_offer_rounded),
-                        style: const TextStyle(color: textPrimary, fontSize: 15),
+                        decoration: inputStyle(
+                          "Giá vé (đ) *",
+                          Icons.local_offer_rounded,
+                        ),
+                        style: const TextStyle(
+                          color: textPrimary,
+                          fontSize: 15,
+                        ),
                         validator: (v) {
                           if (v == null || v.isEmpty) {
                             return "Vui lòng nhập giá vé";
@@ -596,13 +647,22 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                       // Trạng thái dropdown
                       DropdownButtonFormField<String>(
                         initialValue: eventStatus,
-                        decoration: inputStyle("Trạng thái", Icons.info_outline_rounded),
-                        style: const TextStyle(color: textPrimary, fontSize: 15),
+                        decoration: inputStyle(
+                          "Trạng thái",
+                          Icons.info_outline_rounded,
+                        ),
+                        style: const TextStyle(
+                          color: textPrimary,
+                          fontSize: 15,
+                        ),
                         items: statuses
                             .map(
                               (status) => DropdownMenuItem(
                                 value: status,
-                                child: Text(status, style: const TextStyle(color: textPrimary)),
+                                child: Text(
+                                  status,
+                                  style: const TextStyle(color: textPrimary),
+                                ),
                               ),
                             )
                             .toList(),
@@ -618,7 +678,10 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                       GestureDetector(
                         onTap: () => pickDateTime(true),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(12),
@@ -632,7 +695,10 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                                 children: [
                                   const Text(
                                     'Ngày bắt đầu',
-                                    style: TextStyle(fontSize: 11, color: textSecondary),
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: textSecondary,
+                                    ),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
@@ -640,14 +706,19 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                                         ? "Chọn ngày bắt đầu"
                                         : formatter.format(startTime!),
                                     style: TextStyle(
-                                      color: startTime == null ? textSecondary : textPrimary,
+                                      color: startTime == null
+                                          ? textSecondary
+                                          : textPrimary,
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ],
                               ),
-                              const Icon(Icons.calendar_month_rounded, color: primaryAmethyst),
+                              const Icon(
+                                Icons.calendar_month_rounded,
+                                color: primaryAmethyst,
+                              ),
                             ],
                           ),
                         ),
@@ -658,7 +729,10 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                       GestureDetector(
                         onTap: () => pickDateTime(false),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(12),
@@ -672,7 +746,10 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                                 children: [
                                   const Text(
                                     'Ngày kết thúc',
-                                    style: TextStyle(fontSize: 11, color: textSecondary),
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: textSecondary,
+                                    ),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
@@ -680,14 +757,19 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                                         ? "Chọn ngày kết thúc"
                                         : formatter.format(endTime!),
                                     style: TextStyle(
-                                      color: endTime == null ? textSecondary : textPrimary,
+                                      color: endTime == null
+                                          ? textSecondary
+                                          : textPrimary,
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ],
                               ),
-                              const Icon(Icons.calendar_month_rounded, color: primaryAmethyst),
+                              const Icon(
+                                Icons.calendar_month_rounded,
+                                color: primaryAmethyst,
+                              ),
                             ],
                           ),
                         ),
@@ -701,11 +783,17 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                           decoration: BoxDecoration(
                             color: primaryAmethyst.withValues(alpha: 0.05),
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: primaryAmethyst.withValues(alpha: 0.15)),
+                            border: Border.all(
+                              color: primaryAmethyst.withValues(alpha: 0.15),
+                            ),
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.timer_outlined, color: primaryAmethyst, size: 20),
+                              const Icon(
+                                Icons.timer_outlined,
+                                color: primaryAmethyst,
+                                size: 20,
+                              ),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
@@ -720,7 +808,7 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                             ],
                           ),
                         ),
-                      ]
+                      ],
                     ],
                   ),
                 ),
@@ -764,7 +852,9 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                             ),
                           )
                         : Text(
-                            _isUploadingImage ? "Đang upload ảnh..." : "Tạo sự kiện",
+                            _isUploadingImage
+                                ? "Đang upload ảnh..."
+                                : "Tạo sự kiện",
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,

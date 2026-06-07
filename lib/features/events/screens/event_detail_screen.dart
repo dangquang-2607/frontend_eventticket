@@ -25,6 +25,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   Map<String, dynamic>? event;
   bool isLoading = true;
   String? role;
+  bool _hasChanges = false;
 
   @override
   void initState() {
@@ -174,6 +175,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 
         // Force rebuild trước fetch để ensure UI refresh
         setState(() {
+          _hasChanges = true;
           event = null;
           isLoading = true;
         });
@@ -888,8 +890,14 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   Widget build(BuildContext context) {
     const primaryAmethyst = Color(0xFF7C3AED);
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        Navigator.pop(context, _hasChanges);
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -1193,6 +1201,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 ],
               ),
             ),
+      ),
     );
   }
 }

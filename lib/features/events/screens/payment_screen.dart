@@ -245,13 +245,19 @@ class _PaymentScreenState extends State<PaymentScreen> {
           _isValidatingCoupon = false;
           final isValid = data["isValid"] ?? data["IsValid"] ?? false;
           if (isValid) {
-            _couponDiscount = ((data["discountAmount"] ?? data["DiscountAmount"]) as num).toDouble();
+            _couponDiscount =
+                ((data["discountAmount"] ?? data["DiscountAmount"]) as num)
+                    .toDouble();
             _couponCode = code;
-            _couponSuccessMessage = data["message"] ?? data["Message"] ?? "Áp dụng thành công.";
+            _couponSuccessMessage =
+                data["message"] ?? data["Message"] ?? "Áp dụng thành công.";
           } else {
             _couponDiscount = 0;
             _couponCode = "";
-            _couponError = data["message"] ?? data["Message"] ?? "Mã giảm giá không hợp lệ.";
+            _couponError =
+                data["message"] ??
+                data["Message"] ??
+                "Mã giảm giá không hợp lệ.";
           }
         });
       } else {
@@ -363,7 +369,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
         "country": _countryController.text.trim(),
         "city": _cityController.text.trim(),
         "gender": _gender,
-        "birthDate": _birthDate != null ? "${DateFormat("yyyy-MM-dd").format(_birthDate!)}T00:00:00Z" : null,
+        "birthDate": _birthDate != null
+            ? "${DateFormat("yyyy-MM-dd").format(_birthDate!)}T00:00:00Z"
+            : null,
       };
 
       final response = await http.post(
@@ -881,13 +889,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       IconButton(
                         onPressed: qty > 0
                             ? () => setState(() {
-                                  _selectedTicketQuantities[tt.id] = qty - 1;
-                                  _couponDiscount = 0;
-                                  _couponCode = "";
-                                  _couponController.clear();
-                                  _couponSuccessMessage = null;
-                                  _couponError = null;
-                                })
+                                _selectedTicketQuantities[tt.id] = qty - 1;
+                                _couponDiscount = 0;
+                                _couponCode = "";
+                                _couponController.clear();
+                                _couponSuccessMessage = null;
+                                _couponError = null;
+                              })
                             : null,
                         icon: const Icon(Icons.remove_circle_outline),
                         color: qty > 0 ? primaryAmethyst : Colors.grey.shade300,
@@ -902,13 +910,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       IconButton(
                         onPressed: qty < tt.remaining
                             ? () => setState(() {
-                                  _selectedTicketQuantities[tt.id] = qty + 1;
-                                  _couponDiscount = 0;
-                                  _couponCode = "";
-                                  _couponController.clear();
-                                  _couponSuccessMessage = null;
-                                  _couponError = null;
-                                })
+                                _selectedTicketQuantities[tt.id] = qty + 1;
+                                _couponDiscount = 0;
+                                _couponCode = "";
+                                _couponController.clear();
+                                _couponSuccessMessage = null;
+                                _couponError = null;
+                              })
                             : null,
                         icon: const Icon(Icons.add_circle_outline),
                         color: qty < tt.remaining
@@ -995,10 +1003,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     ),
                   ),
                   validator: (val) {
-                    if (val == null || val.trim().isEmpty)
+                    if (val == null || val.trim().isEmpty) {
                       return "Nhập số điện thoại";
-                    if (val.trim().length < 9)
+                    }
+                    if (val.trim().length < 9) {
                       return "Số điện thoại không hợp lệ";
+                    }
                     return null;
                   },
                 ),

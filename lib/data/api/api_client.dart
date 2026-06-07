@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import '../../core/routes/app_routes.dart';
 import 'package:event_ticket_app/core/utils/snackbar_util.dart';
 
@@ -302,10 +303,24 @@ class ApiClient {
         request.headers['Authorization'] = 'Bearer $token';
       }
 
-      // Attach file
+      // Guess MediaType from file extension
+      final ext = file.path.split('.').last.toLowerCase();
+      MediaType mediaType;
+      if (ext == 'png') {
+        mediaType = MediaType('image', 'png');
+      } else if (ext == 'webp') {
+        mediaType = MediaType('image', 'webp');
+      } else if (ext == 'gif') {
+        mediaType = MediaType('image', 'gif');
+      } else {
+        mediaType = MediaType('image', 'jpeg'); // default fallback for jpg/jpeg
+      }
+
+      // Attach file with explicit content type
       final multipartFile = await http.MultipartFile.fromPath(
         fieldName,
         file.path,
+        contentType: mediaType,
       );
       request.files.add(multipartFile);
 
