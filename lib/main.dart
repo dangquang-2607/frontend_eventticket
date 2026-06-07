@@ -3,8 +3,8 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'core/routes/app_routes.dart';
 import 'core/theme/app_theme.dart';
-import 'data/controllers/favorite_controller.dart';
-import 'data/controllers/user_controller.dart';
+import 'package:event_ticket_app/features/shared/global_controllers/favorite_controller.dart';
+import 'package:event_ticket_app/features/shared/global_controllers/user_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

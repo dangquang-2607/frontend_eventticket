@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:get_storage/get_storage.dart';
 import 'package:get/get.dart';
-import '../../../core/constants/api_constants.dart';
-import '../../../core/constants/app_colors.dart';
-import '../screens/payment_screen.dart';
-import '../../../core/utils/snackbar_util.dart';
+import 'package:event_ticket_app/core/constants/api_constants.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../screens/payment_screen.dart';
+import '../../screens/payment_success_screen.dart';
+import '../../../../core/utils/snackbar_util.dart';
+
 class EventUserButtons extends StatefulWidget {
   final int eventId;
   final String eventTitle;
@@ -434,10 +436,7 @@ class _EventUserButtonsState extends State<EventUserButtons> {
             borderRadius: BorderRadius.circular(12),
           ),
           elevation: 0,
-          textStyle: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 15,
-          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
         ),
         child: const Text('Tham gia sự kiện'),
       ),

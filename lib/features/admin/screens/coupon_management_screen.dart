@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-import '../../../data/services/coupon_service.dart';
-import '../../../data/models/coupon_model.dart';
-import '../../../data/api/api_client.dart';
+import 'package:event_ticket_app/features/admin/services/coupon_service.dart';
+import 'package:event_ticket_app/features/admin/models/coupon_model.dart';
+import 'package:event_ticket_app/core/network/api_client.dart';
 import '../../../core/constants/app_colors.dart';
 import 'package:event_ticket_app/core/utils/snackbar_util.dart';
 
@@ -290,7 +290,7 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                       // Discount Type Dropdown
                       DropdownButtonFormField<String>(
                         isExpanded: true,
-                        value: discountType,
+                        initialValue: discountType,
                         decoration: const InputDecoration(
                           labelText: 'Loại giảm giá',
                           prefixIcon: Icon(Icons.rule_rounded),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../../data/services/profile_service.dart';
+import 'package:event_ticket_app/features/profile/services/profile_service.dart';
 import 'package:event_ticket_app/core/utils/snackbar_util.dart';
 
 class EditTicketPersonalInfoScreen extends StatefulWidget {

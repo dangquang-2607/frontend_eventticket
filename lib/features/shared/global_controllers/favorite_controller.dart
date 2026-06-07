@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
-import '../services/favorite_service.dart';
-import '../services/event_service.dart';
-import '../models/event_model.dart';
+import 'package:event_ticket_app/features/shared/services/favorite_service.dart';
+import 'package:event_ticket_app/features/events/services/event_service.dart';
+import 'package:event_ticket_app/features/events/models/event_model.dart';
 
 class FavoriteController extends GetxController {
   // Observable state
@@ -11,7 +11,7 @@ class FavoriteController extends GetxController {
   final RxBool isLoading = true.obs;
 
   @override
-  void onInit() {
+  Future<void> onInit() async {
     super.onInit();
     loadFavorites();
   }

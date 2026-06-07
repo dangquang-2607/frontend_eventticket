@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:get_storage/get_storage.dart';
-import '../../../core/constants/api_constants.dart';
+import 'package:event_ticket_app/core/constants/api_constants.dart';
 
 class EventMembersList extends StatefulWidget {
   final int eventId;

@@ -3,7 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
-import '../../../core/constants/api_constants.dart';
+import 'package:event_ticket_app/core/constants/api_constants.dart';
 import 'package:event_ticket_app/core/utils/snackbar_util.dart';
 
 class RegisterScreen extends StatefulWidget {

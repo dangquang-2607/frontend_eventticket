@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
-import '../../../core/constants/api_constants.dart';
-import '../../../data/api/api_client.dart';
+import 'package:event_ticket_app/core/constants/api_constants.dart';
+import 'package:event_ticket_app/core/network/api_client.dart';
 
 class RevenueReportScreen extends StatefulWidget {
   const RevenueReportScreen({super.key});
@@ -21,7 +21,6 @@ class _RevenueReportScreenState extends State<RevenueReportScreen> {
 
   List<dynamic> _dailyRevenue = [];
   List<dynamic> _revenueByTicketType = [];
-  List<dynamic> _revenueByEvent = [];
 
   // Royal Amethyst theme colors
   static const Color bgColor = Color(0xFFF8FAFC);
@@ -66,7 +65,6 @@ class _RevenueReportScreenState extends State<RevenueReportScreen> {
           _totalEvents = data["totalEvents"] ?? 0;
           _dailyRevenue = data["dailyRevenue"] ?? [];
           _revenueByTicketType = data["revenueByTicketType"] ?? [];
-          _revenueByEvent = data["revenueByEvent"] ?? [];
           _isLoading = false;
         });
       } else {
@@ -124,11 +122,8 @@ class _RevenueReportScreenState extends State<RevenueReportScreen> {
                       _buildDailyRevenueLineChart(),
                       const SizedBox(height: 24),
 
-                      // Hàng chứa Biểu đồ phân bổ loại vé và So sánh sự kiện
+                      // Hàng chứa Biểu đồ phân bổ loại vé
                       _buildTicketTypeDistributionChart(),
-                      const SizedBox(height: 24),
-
-                      _buildEventRevenueBarChart(),
                       const SizedBox(height: 20),
                     ],
                   ),
@@ -480,127 +475,5 @@ class _RevenueReportScreenState extends State<RevenueReportScreen> {
     );
   }
 
-  // 3. Biểu đồ cột so sánh doanh thu các sự kiện
-  Widget _buildEventRevenueBarChart() {
-    if (_revenueByEvent.isEmpty) return const SizedBox.shrink();
 
-    // Map to BarChartGroupData
-    double maxVal = 0;
-    final List<BarChartGroupData> barGroups = [];
-    
-    for (int i = 0; i < _revenueByEvent.length; i++) {
-      final rev = (_revenueByEvent[i]["revenue"] as num).toDouble();
-      if (rev > maxVal) maxVal = rev;
-
-      barGroups.add(BarChartGroupData(
-        x: i,
-        barRods: [
-          BarChartRodData(
-            toY: rev,
-            color: primaryAmethyst,
-            width: 18,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
-            backDrawRodData: BackgroundBarChartRodData(
-              show: true,
-              toY: maxVal > 0 ? maxVal : 100000,
-              color: borderColor.withValues(alpha: 0.5),
-            ),
-          )
-        ],
-      ));
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderColor),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
-            children: [
-              Icon(Icons.bar_chart, color: Colors.orange, size: 20),
-              SizedBox(width: 8),
-              Text(
-                "So sánh doanh thu các sự kiện",
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textPrimary),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          SizedBox(
-            height: 200,
-            child: BarChart(
-              BarChartData(
-                barGroups: barGroups,
-                gridData: const FlGridData(show: false),
-                borderData: FlBorderData(show: false),
-                titlesData: FlTitlesData(
-                  show: true,
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 45,
-                      getTitlesWidget: (value, meta) {
-                        if (value == 0) return const Text("0");
-                        if (value >= 1000000) {
-                          return Text("${(value / 1000000).toStringAsFixed(1)}M");
-                        } else if (value >= 1000) {
-                          return Text("${(value / 1000).toStringAsFixed(0)}k");
-                        }
-                        return Text(value.toStringAsFixed(0));
-                      },
-                    ),
-                  ),
-                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      getTitlesWidget: (value, meta) {
-                        final idx = value.toInt();
-                        if (idx >= 0 && idx < _revenueByEvent.length) {
-                          final title = _revenueByEvent[idx]["eventTitle"] as String;
-                          return Padding(
-                            padding: const EdgeInsets.only(top: 6.0),
-                            child: SizedBox(
-                              width: 50,
-                              child: Text(
-                                title,
-                                style: const TextStyle(fontSize: 8, overflow: TextOverflow.ellipsis),
-                                textAlign: TextAlign.center,
-                                maxLines: 1,
-                              ),
-                            ),
-                          );
-                        }
-                        return const SizedBox.shrink();
-                      },
-                    ),
-                  ),
-                ),
-                barTouchData: BarTouchData(
-                  touchTooltipData: BarTouchTooltipData(
-                    getTooltipColor: (group) => primaryAmethyst,
-                    getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                      final title = _revenueByEvent[groupIndex]["eventTitle"] as String;
-                      final rev = rod.toY;
-                      final tickets = _revenueByEvent[groupIndex]["quantitySold"] as int;
-                      return BarTooltipItem(
-                        "$title\nDoanh thu: ${NumberFormat('#,##0', 'vi_VN').format(rev)} đ\nSố vé: $tickets",
-                        const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

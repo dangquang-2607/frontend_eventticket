@@ -1,6 +1,6 @@
-import '../api/api_client.dart';
-import '../../core/constants/api_constants.dart';
-import '../models/user_model.dart';
+import 'package:event_ticket_app/core/network/api_client.dart';
+import 'package:event_ticket_app/core/constants/api_constants.dart';
+import 'package:event_ticket_app/features/auth/models/user_model.dart';
 
 class ProfileService {
   static String get _baseUrl => AppConstants.profileEndpoint;
@@ -55,7 +55,7 @@ class ProfileService {
 
   /// Cập nhật thông tin đăng ký (Registration Info)
   static Future<bool> updateRegistrationInfo(int registrationId, Map<String, dynamic> data) async {
-    final response = await ApiClient.put(
+    await ApiClient.put(
       "${AppConstants.registrationsEndpoint}/update-info/$registrationId",
       body: data,
     );

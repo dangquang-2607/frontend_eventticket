@@ -4,7 +4,7 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
-import '../../../core/constants/api_constants.dart';
+import 'package:event_ticket_app/core/constants/api_constants.dart';
 import 'ticket_personal_info_screen.dart';
 import 'package:event_ticket_app/core/utils/snackbar_util.dart';
 

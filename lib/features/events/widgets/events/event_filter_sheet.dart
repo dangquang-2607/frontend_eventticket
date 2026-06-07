@@ -61,7 +61,7 @@ class _EventFilterSheetState extends State<_EventFilterSheet> {
   static const List<String> _statusOptions = [
     'Sắp mở bán',
     'Đang mở bán',
-    'Đã hết thời gian mở bán',
+    'Đã hết thời gian đăng ký',
   ];
 
   @override

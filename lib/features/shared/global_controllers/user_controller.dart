@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
-import '../services/profile_service.dart';
+import 'package:event_ticket_app/features/profile/services/profile_service.dart';
 
 /// Controller reactive cho thông tin người dùng.
 /// Tất cả màn hình dùng [email], [userName], [role] sẽ tự cập nhật

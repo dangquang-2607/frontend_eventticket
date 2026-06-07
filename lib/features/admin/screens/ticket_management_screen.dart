@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-import '../../../data/api/api_client.dart';
-import '../../../data/models/event_model.dart';
-import '../../../data/models/ticket_type_model.dart';
-import '../../../data/services/event_service.dart';
-import '../../../data/services/ticket_service.dart';
+import 'package:event_ticket_app/core/network/api_client.dart';
+import 'package:event_ticket_app/features/events/models/event_model.dart';
+import 'package:event_ticket_app/features/profile/models/ticket_type_model.dart';
+import 'package:event_ticket_app/features/events/services/event_service.dart';
+import 'package:event_ticket_app/features/profile/services/ticket_service.dart';
 import 'package:event_ticket_app/core/utils/snackbar_util.dart';
 
 class TicketManagementScreen extends StatefulWidget {
@@ -231,7 +231,7 @@ class _TicketManagementScreenState extends State<TicketManagementScreen>
                       setD(() => isSaving = true);
                       Get.back();
                       try {
-                        final created = await TicketService.createTicketType(
+                        await TicketService.createTicketType(
                           _selectedEvent!.id!,
                           name: nameCtrl.text.trim(),
                           price: double.parse(priceCtrl.text.trim()),
@@ -270,9 +270,6 @@ class _TicketManagementScreenState extends State<TicketManagementScreen>
     final priceCtrl = TextEditingController(text: tt.price.toString());
     final qtyCtrl = TextEditingController(text: tt.quantity.toString());
     final descCtrl = TextEditingController(text: tt.description);
-    DateTime startDate = tt.startSaleDate;
-    DateTime endDate = tt.endSaleDate;
-    bool isActive = tt.isActive;
     bool isSaving = false;
 
     Get.dialog(
@@ -340,7 +337,7 @@ class _TicketManagementScreenState extends State<TicketManagementScreen>
                       setD(() => isSaving = true);
                       Get.back();
                       try {
-                        final updated = await TicketService.updateTicketType(
+                        await TicketService.updateTicketType(
                           tt.id,
                           name: nameCtrl.text.trim(),
                           price: double.parse(priceCtrl.text.trim()),
@@ -372,28 +369,6 @@ class _TicketManagementScreenState extends State<TicketManagementScreen>
     );
   }
 
-  Future<void> _toggleTicketTypeStatus(TicketTypeModel tt) async {
-    try {
-      final updated = await TicketService.updateTicketType(
-        tt.id,
-        isActive: !tt.isActive,
-      );
-      if (!mounted) return;
-      setState(() {
-        final i = _ticketTypes.indexWhere((t) => t.id == tt.id);
-        if (i != -1) _ticketTypes[i] = updated;
-      });
-      SnackbarUtil.show(
-        'Đã cập nhật',
-        updated.isActive ? 'Loại vé đang mở bán.' : 'Đã tắt bán loại vé.',
-        backgroundColor: updated.isActive ? Colors.green : Colors.orange,
-        colorText: Colors.white,
-        margin: const EdgeInsets.all(16),
-      );
-    } on ApiException catch (e) {
-      SnackbarUtil.show('Lỗi', e.message);
-    }
-  }
 
   void _confirmDeleteTicketType(TicketTypeModel tt) {
     if (tt.quantitySold > 0) {
@@ -595,11 +570,6 @@ class _TicketManagementScreenState extends State<TicketManagementScreen>
   }
 
   Widget _ticketTypeCard(TicketTypeModel tt) {
-    final now = DateTime.now();
-    final soldOut = tt.remaining <= 0;
-    final saleStarted = now.isAfter(tt.startSaleDate);
-    final saleEnded = now.isAfter(tt.endSaleDate);
-
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -1463,66 +1433,6 @@ class _TicketManagementScreenState extends State<TicketManagementScreen>
     );
   }
 
-  Widget _datePicker({
-    required String label,
-    required DateTime date,
-    required void Function(DateTime) onPick,
-  }) {
-    return InkWell(
-      onTap: () async {
-        final picked = await showDatePicker(
-          context: context,
-          initialDate: date,
-          firstDate: DateTime(2020),
-          lastDate: DateTime(2035),
-          builder: (ctx, child) => Theme(
-            data: ThemeData.light().copyWith(
-              colorScheme: const ColorScheme.light(primary: Colors.deepPurple),
-            ),
-            child: child!,
-          ),
-        );
-        if (picked != null) onPick(picked);
-      },
-      child: InputDecorator(
-        decoration: InputDecoration(
-          labelText: label,
-          prefixIcon: const Icon(Icons.calendar_today, size: 18),
-          border: const OutlineInputBorder(),
-          isDense: true,
-        ),
-        child: Text(_fmtDate(date), style: const TextStyle(fontSize: 14)),
-      ),
-    );
-  }
-
-  Widget _chip(String label, Color color, {IconData? icon}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 10, color: color),
-            const SizedBox(width: 3),
-          ],
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: color,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _statItem(String label, String value, Color color) {
     return Expanded(
@@ -1592,8 +1502,4 @@ class _TicketManagementScreenState extends State<TicketManagementScreen>
     return '${formatter.format(price)}đ';
   }
 
-  String _fmtDate(DateTime d) =>
-      '${d.day.toString().padLeft(2, '0')}/'
-      '${d.month.toString().padLeft(2, '0')}/'
-      '${d.year}';
 }

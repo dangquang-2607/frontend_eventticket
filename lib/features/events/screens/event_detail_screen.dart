@@ -1,15 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:event_ticket_app/features/events/widgets/event_user_buttons.dart';
+import 'package:event_ticket_app/features/events/widgets/events/event_user_buttons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:get_storage/get_storage.dart';
 import 'package:intl/intl.dart';
-import '../../../core/constants/api_constants.dart';
-import '../../../data/services/event_service.dart';
-import '../../../data/models/event_model.dart';
+import 'package:event_ticket_app/core/constants/api_constants.dart';
+import 'package:event_ticket_app/features/events/services/event_service.dart';
+import 'package:event_ticket_app/features/events/models/event_model.dart';
 import '../../../core/utils/snackbar_util.dart';
 
 class EventDetailScreen extends StatefulWidget {
@@ -337,7 +337,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                   GestureDetector(
                     onTap: () async {
                       final picker = ImagePicker();
-                      final picked = await picker.pickImage(source: ImageSource.gallery);
+                      final picked = await picker.pickImage(
+                        source: ImageSource.gallery,
+                      );
                       if (picked != null) {
                         setState(() {
                           pickedImage = File(picked.path);
@@ -355,25 +357,38 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       child: pickedImage != null
                           ? ClipRRect(
                               borderRadius: BorderRadius.circular(8),
-                              child: Image.file(pickedImage!, fit: BoxFit.cover),
+                              child: Image.file(
+                                pickedImage!,
+                                fit: BoxFit.cover,
+                              ),
                             )
                           : (event?['imageUrl'] != null
-                              ? ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: Image.network(
-                                    '${AppConstants.baseStaticUrl}${event!['imageUrl']}',
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => const Icon(Icons.broken_image, color: Colors.grey),
-                                  ),
-                                )
-                              : const Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(Icons.add_a_photo, size: 40, color: Colors.grey),
-                                    SizedBox(height: 8),
-                                    Text('Nhấn để chọn ảnh banner', style: TextStyle(color: Colors.grey)),
-                                  ],
-                                )),
+                                ? ClipRRect(
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Image.network(
+                                      '${AppConstants.baseStaticUrl}${event!['imageUrl']}',
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => const Icon(
+                                        Icons.broken_image,
+                                        color: Colors.grey,
+                                      ),
+                                    ),
+                                  )
+                                : const Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        Icons.add_a_photo,
+                                        size: 40,
+                                        color: Colors.grey,
+                                      ),
+                                      SizedBox(height: 8),
+                                      Text(
+                                        'Nhấn để chọn ảnh banner',
+                                        style: TextStyle(color: Colors.grey),
+                                      ),
+                                    ],
+                                  )),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -600,88 +615,99 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 child: const Text('Hủy'),
               ),
               ElevatedButton(
-                onPressed: isUploading ? null : () async {
-                  // Validation
-                  if (startTime == null || endTime == null) {
-                    SnackbarUtil.show(
-                      'Thông báo',
-                      'Vui lòng chọn cả ngày bắt đầu và kết thúc',
-                    );
-                    return;
-                  }
+                onPressed: isUploading
+                    ? null
+                    : () async {
+                        // Validation
+                        if (startTime == null || endTime == null) {
+                          SnackbarUtil.show(
+                            'Thông báo',
+                            'Vui lòng chọn cả ngày bắt đầu và kết thúc',
+                          );
+                          return;
+                        }
 
-                  if (startTime!.isAfter(endTime!)) {
-                    SnackbarUtil.show(
-                      'Thông báo',
-                      'Ngày bắt đầu phải trước ngày kết thúc',
-                    );
-                    return;
-                  }
+                        if (startTime!.isAfter(endTime!)) {
+                          SnackbarUtil.show(
+                            'Thông báo',
+                            'Ngày bắt đầu phải trước ngày kết thúc',
+                          );
+                          return;
+                        }
 
-                  if (startTime!.isAtSameMomentAs(endTime!)) {
-                    SnackbarUtil.show(
-                      'Thông báo',
-                      'Ngày bắt đầu và kết thúc không được giống nhau',
-                    );
-                    return;
-                  }
+                        if (startTime!.isAtSameMomentAs(endTime!)) {
+                          SnackbarUtil.show(
+                            'Thông báo',
+                            'Ngày bắt đầu và kết thúc không được giống nhau',
+                          );
+                          return;
+                        }
 
-                  setState(() => isUploading = true);
-                  
-                  String? newImageUrl;
-                  if (pickedImage != null) {
-                    newImageUrl = await EventService.uploadEventImage(pickedImage!);
-                  }
+                        setState(() => isUploading = true);
 
-                  if (!context.mounted) return;
-                  Navigator.pop(context);
-                  debugPrint('=== Save button clicked ===');
-                  debugPrint('titleCtrl: ${titleCtrl.text.trim()}');
-                  debugPrint('locationCtrl: ${locationCtrl.text.trim()}');
-                  debugPrint('descCtrl: ${descCtrl.text.trim()}');
-                  debugPrint(
-                    'maxTicketsCtrl: ${maxTicketsCtrl.text.trim()} => ${int.tryParse(maxTicketsCtrl.text) ?? 0}',
-                  );
-                  debugPrint(
-                    'priceCtrl: ${priceCtrl.text.trim()} => ${double.tryParse(priceCtrl.text) ?? 0}',
-                  );
-                  debugPrint('startTime: ${startTime?.toIso8601String()}');
-                  debugPrint('endTime: ${endTime?.toIso8601String()}');
-                  // Tự động tính status từ thời gian
-                  final now = DateTime.now();
-                  final autoStatus = now.isBefore(startTime!)
-                      ? 'Sắp diễn ra'
-                      : (now.isAfter(endTime!)
-                            ? 'Đã kết thúc'
-                            : 'Đang diễn ra');
+                        String? newImageUrl;
+                        if (pickedImage != null) {
+                          newImageUrl = await EventService.uploadEventImage(
+                            pickedImage!,
+                          );
+                        }
 
-                  // Áp dụng ưu tiên P1 & P2 để xác định isRegistrationOpen cuối cùng
-                  final maxT = int.tryParse(maxTicketsCtrl.text) ?? 0;
-                  // P1: Sự kiện đã bắt đầu
-                  final saveLockedByTime = now.isAfter(startTime!);
-                  // P2: Đủ vé
-                  final saveLockedByCapacity =
-                      maxT > 0 && _registeredCount >= maxT;
-                  // Nếu bị lock vĩnh viễn → buộc false; ngược lại dùng checkbox
-                  final finalIsOpen = (saveLockedByTime || saveLockedByCapacity)
-                      ? false
-                      : isRegistrationOpen;
+                        if (!context.mounted) return;
+                        Navigator.pop(context);
+                        debugPrint('=== Save button clicked ===');
+                        debugPrint('titleCtrl: ${titleCtrl.text.trim()}');
+                        debugPrint('locationCtrl: ${locationCtrl.text.trim()}');
+                        debugPrint('descCtrl: ${descCtrl.text.trim()}');
+                        debugPrint(
+                          'maxTicketsCtrl: ${maxTicketsCtrl.text.trim()} => ${int.tryParse(maxTicketsCtrl.text) ?? 0}',
+                        );
+                        debugPrint(
+                          'priceCtrl: ${priceCtrl.text.trim()} => ${double.tryParse(priceCtrl.text) ?? 0}',
+                        );
+                        debugPrint(
+                          'startTime: ${startTime?.toIso8601String()}',
+                        );
+                        debugPrint('endTime: ${endTime?.toIso8601String()}');
+                        // Tự động tính status từ thời gian
+                        final now = DateTime.now();
+                        final autoStatus = now.isBefore(startTime!)
+                            ? 'Sắp diễn ra'
+                            : (now.isAfter(endTime!)
+                                  ? 'Đã kết thúc'
+                                  : 'Đang diễn ra');
 
-                  updateEvent(
-                    titleCtrl.text.trim(),
-                    locationCtrl.text.trim(),
-                    startTime!.toIso8601String(),
-                    endTime!.toIso8601String(),
-                    descCtrl.text.trim(),
-                    maxT,
-                    double.tryParse(priceCtrl.text) ?? 0,
-                    finalIsOpen,
-                    autoStatus,
-                    newImageUrl,
-                  );
-                },
+                        // Áp dụng ưu tiên P1 & P2 để xác định isRegistrationOpen cuối cùng
+                        final maxT = int.tryParse(maxTicketsCtrl.text) ?? 0;
+                        // P1: Sự kiện đã bắt đầu
+                        final saveLockedByTime = now.isAfter(startTime!);
+                        // P2: Đủ vé
+                        final saveLockedByCapacity =
+                            maxT > 0 && _registeredCount >= maxT;
+                        // Nếu bị lock vĩnh viễn → buộc false; ngược lại dùng checkbox
+                        final finalIsOpen =
+                            (saveLockedByTime || saveLockedByCapacity)
+                            ? false
+                            : isRegistrationOpen;
+
+                        updateEvent(
+                          titleCtrl.text.trim(),
+                          locationCtrl.text.trim(),
+                          startTime!.toIso8601String(),
+                          endTime!.toIso8601String(),
+                          descCtrl.text.trim(),
+                          maxT,
+                          double.tryParse(priceCtrl.text) ?? 0,
+                          finalIsOpen,
+                          autoStatus,
+                          newImageUrl,
+                        );
+                      },
                 child: isUploading
-                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
                     : const Text('Lưu'),
               ),
             ],
@@ -949,7 +975,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        if (event!['imageUrl'] != null && event!['imageUrl'].toString().isNotEmpty)
+                        if (event!['imageUrl'] != null &&
+                            event!['imageUrl'].toString().isNotEmpty)
                           Image.network(
                             '${AppConstants.baseStaticUrl}${event!['imageUrl']}',
                             fit: BoxFit.cover,

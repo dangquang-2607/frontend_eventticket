@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
-import '../../../data/services/profile_service.dart';
-import '../../../data/api/api_client.dart';
+import 'package:event_ticket_app/features/profile/services/profile_service.dart';
+import 'package:event_ticket_app/core/network/api_client.dart';
 import '../../../core/utils/snackbar_util.dart';
 class ChangePasswordScreen extends StatefulWidget {
   const ChangePasswordScreen({super.key});
