@@ -282,7 +282,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
             );
             if (pickedTime == null) return;
 
-            final dateTime = DateTime(
+            final dateTime = DateTime.utc(
               pickedDate.year,
               pickedDate.month,
               pickedDate.day,
@@ -309,12 +309,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           // ── Tính trạng thái khóa dựa trên startTime hiện tại trong dialog ──
           // Recomputed mỗi khi setState() được gọi (vd: khi đổi ngày)
           final now = DateTime.now();
-          final bool lockByTime = startTime != null && now.isAfter(startTime!);
+          final bool lockByTime = startTime != null && now.isAfter(startTime!.subtract(const Duration(days: 1)));
           final bool lockByCapacity =
               _maxAttendees > 0 && _registeredCount >= _maxAttendees;
           final bool permanentlyLocked = lockByTime || lockByCapacity;
           final String lockReason = lockByTime
-              ? 'Sự kiện đã bắt đầu, không thể đăng ký'
+              ? 'Đã hết thời gian đăng ký (còn dưới 1 ngày)'
               : (lockByCapacity ? 'Sự kiện đã đủ số lượng vé' : '');
           // P3: Đang trong cửa sổ 2-tháng (admin vẫn mở lại được)
           final bool inAutoCloseWindow =
@@ -370,6 +370,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                     child: Image.network(
                                       '${AppConstants.baseStaticUrl}${event!['imageUrl']}',
                                       fit: BoxFit.cover,
+                                      cacheHeight: 450,
                                       errorBuilder: (_, __, ___) => const Icon(
                                         Icons.broken_image,
                                         color: Colors.grey,
@@ -680,8 +681,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 
                         // Áp dụng ưu tiên P1 & P2 để xác định isRegistrationOpen cuối cùng
                         final maxT = int.tryParse(maxTicketsCtrl.text) ?? 0;
-                        // P1: Sự kiện đã bắt đầu
-                        final saveLockedByTime = now.isAfter(startTime!);
+                        // P1: Còn dưới 1 ngày trước khi sự kiện bắt đầu
+                        final saveLockedByTime = now.isAfter(startTime!.subtract(const Duration(days: 1)));
                         // P2: Đủ vé
                         final saveLockedByCapacity =
                             maxT > 0 && _registeredCount >= maxT;
@@ -694,8 +695,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                         updateEvent(
                           titleCtrl.text.trim(),
                           locationCtrl.text.trim(),
-                          startTime!.toIso8601String(),
-                          endTime!.toIso8601String(),
+                          startTime!.toUtc().toIso8601String(),
+                          endTime!.toUtc().toIso8601String(),
                           descCtrl.text.trim(),
                           maxT,
                           double.tryParse(priceCtrl.text) ?? 0,
@@ -988,15 +989,18 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                           Image.network(
                             '${AppConstants.baseStaticUrl}${event!['imageUrl']}',
                             fit: BoxFit.cover,
+                            cacheHeight: 660, // 220 * 3
                             errorBuilder: (_, __, ___) => Image.asset(
                               'assets/images/events/event.png',
                               fit: BoxFit.cover,
+                              cacheHeight: 660,
                             ),
                           )
                         else
                           Image.asset(
                             'assets/images/events/event.png',
                             fit: BoxFit.cover,
+                            cacheHeight: 660,
                           ),
                         Container(
                           decoration: BoxDecoration(

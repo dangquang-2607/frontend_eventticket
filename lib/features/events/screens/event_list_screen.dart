@@ -6,8 +6,8 @@ import 'package:event_ticket_app/features/events/services/event_service.dart';
 import 'package:event_ticket_app/features/events/models/event_model.dart';
 import '../../../core/constants/api_constants.dart';
 import 'event_detail_screen.dart';
-import 'event_create_screen.dart';
 import '../../../core/utils/snackbar_util.dart';
+import '../../../core/routes/app_routes.dart';
 
 class EventListScreen extends StatefulWidget {
   const EventListScreen({super.key});
@@ -111,9 +111,7 @@ class _EventListScreenState extends State<EventListScreen> {
             IconButton(
               icon: const Icon(Icons.add, color: primaryAmethyst),
               onPressed: () async {
-                final created = await Get.to(
-                  () => const EventCreateScreen(),
-                );
+                final created = await Get.toNamed(AppRoutes.eventCreate);
                 if (created == true) {
                   _loadEvents();
                 }
@@ -147,10 +145,8 @@ class _EventListScreenState extends State<EventListScreen> {
           }
 
           final events = snapshot.data!;
-          final now = DateTime.now();
-          final activeEvents = events.where((e) => e.endTime.isAfter(now)).toList();
 
-          if (activeEvents.isEmpty) {
+          if (events.isEmpty) {
             return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -158,7 +154,7 @@ class _EventListScreenState extends State<EventListScreen> {
                   Icon(Icons.event_busy_outlined, size: 64, color: textSecondary.withValues(alpha: 0.3)),
                   const SizedBox(height: 16),
                   const Text(
-                    "Không có sự kiện nào đang diễn ra hoặc sắp diễn ra",
+                    "Không có sự kiện nào",
                     style: TextStyle(fontSize: 16, color: textSecondary, fontWeight: FontWeight.w500),
                   ),
                 ],
@@ -174,9 +170,9 @@ class _EventListScreenState extends State<EventListScreen> {
             backgroundColor: cardColor,
             child: ListView.builder(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              itemCount: activeEvents.length,
+              itemCount: events.length,
               itemBuilder: (context, index) {
-                final event = activeEvents[index];
+                final event = events[index];
                 return _buildEventCard(event, userRole);
               },
             ),
@@ -232,12 +228,16 @@ class _EventListScreenState extends State<EventListScreen> {
                         width: 80,
                         height: 80,
                         fit: BoxFit.cover,
+                        cacheWidth: 240, // 80 * 3
+                        cacheHeight: 240,
                         errorBuilder: (context, error, stackTrace) {
                           return Image.asset(
                             "assets/images/events/event.png",
                             width: 80,
                             height: 80,
                             fit: BoxFit.cover,
+                            cacheWidth: 240,
+                            cacheHeight: 240,
                           );
                         },
                       )
@@ -246,6 +246,8 @@ class _EventListScreenState extends State<EventListScreen> {
                         width: 80,
                         height: 80,
                         fit: BoxFit.cover,
+                        cacheWidth: 240,
+                        cacheHeight: 240,
                       ),
               ),
               const SizedBox(width: 16),

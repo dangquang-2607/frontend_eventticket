@@ -316,10 +316,12 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                           prefixIcon: Icon(Icons.label_outline_rounded),
                         ),
                         validator: (v) {
-                          if (v == null || v.trim().isEmpty)
+                          if (v == null || v.trim().isEmpty) {
                             return 'Nhập mã giảm giá';
-                          if (v.trim().contains(' '))
+                          }
+                          if (v.trim().contains(' ')) {
                             return 'Mã không được chứa khoảng trắng';
+                          }
                           return null;
                         },
                       ),
@@ -375,10 +377,12 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                         validator: (v) {
                           if (v == null || v.isEmpty) return 'Nhập mức giảm';
                           final val = double.tryParse(v);
-                          if (val == null || val <= 0)
+                          if (val == null || val <= 0) {
                             return 'Mức giảm phải lớn hơn 0';
-                          if (discountType == 'Percentage' && val > 100)
+                          }
+                          if (discountType == 'Percentage' && val > 100) {
                             return 'Không vượt quá 100%';
+                          }
                           return null;
                         },
                       ),
@@ -396,8 +400,9 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                           validator: (v) {
                             if (v != null && v.isNotEmpty) {
                               final val = double.tryParse(v);
-                              if (val == null || val <= 0)
+                              if (val == null || val <= 0) {
                                 return 'Số tiền tối đa phải lớn hơn 0';
+                              }
                             }
                             return null;
                           },
@@ -414,11 +419,13 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                           prefixIcon: Icon(Icons.shopping_bag_outlined),
                         ),
                         validator: (v) {
-                          if (v == null || v.isEmpty)
+                          if (v == null || v.isEmpty) {
                             return 'Nhập đơn tối thiểu';
+                          }
                           final val = double.tryParse(v);
-                          if (val == null || val < 0)
+                          if (val == null || val < 0) {
                             return 'Giá trị không hợp lệ';
+                          }
                           return null;
                         },
                       ),
@@ -435,8 +442,9 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
                         validator: (v) {
                           if (v != null && v.isNotEmpty) {
                             final val = int.tryParse(v);
-                            if (val == null || val <= 0)
+                            if (val == null || val <= 0) {
                               return 'Số lượt phải lớn hơn 0';
+                            }
                           }
                           return null;
                         },
@@ -679,7 +687,7 @@ class _CouponManagementScreenState extends State<CouponManagementScreen> {
           highlightElevation: 0,
           icon: const Icon(Icons.add_box_outlined, color: Colors.white),
           label: const Text(
-            'Thêm coupon',
+            'Thêm mã ưu đãi',
             style: TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.bold,

@@ -11,12 +11,16 @@ import '../../features/admin/screens/ticket_management_screen.dart';
 import '../../features/admin/screens/revenue_report_screen.dart';
 import '../../features/admin/screens/coupon_management_screen.dart';
 import '../../features/events/screens/all_events_screen.dart';
+import '../../features/events/screens/event_create_screen.dart';
+import '../../features/events/controllers/event_controller.dart';
+import '../bindings/event_binding.dart';
 import 'auth_middleware.dart';
 
 class AppRoutes {
   static const login = '/login';
   static const home = '/home';
   static const events = '/events';
+  static const eventCreate = '/event-create';
   static const profile = '/profile';
   static const register = '/register';
   static const changeEmail = '/change-email';
@@ -43,6 +47,13 @@ class AppPages {
     GetPage(
       name: AppRoutes.events,
       page: () => const EventListScreen(),
+      binding: EventBinding(),
+      middlewares: [AuthMiddleware()],
+    ),
+    GetPage(
+      name: AppRoutes.eventCreate,
+      page: () => const EventCreateScreen(),
+      binding: BindingsBuilder(() { Get.put(EventController()); }),
       middlewares: [AuthMiddleware()],
     ),
     GetPage(
@@ -64,6 +75,7 @@ class AppPages {
     GetPage(
       name: AppRoutes.allEvents,
       page: () => const AllEventsScreen(),
+      binding: EventBinding(),
       middlewares: [AuthMiddleware()],
     ),
 

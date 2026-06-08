@@ -1,185 +1,41 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-import 'package:event_ticket_app/features/events/models/event_model.dart';
-import 'package:event_ticket_app/features/events/services/event_service.dart';
-import 'package:event_ticket_app/core/network/api_client.dart';
+import '../controllers/event_controller.dart';
 
-class EventCreateScreen extends StatefulWidget {
+class EventCreateScreen extends GetView<EventController> {
   const EventCreateScreen({super.key});
 
-  @override
-  State<EventCreateScreen> createState() => _EventCreateScreenState();
-}
-
-class _EventCreateScreenState extends State<EventCreateScreen> {
-  final _formKey = GlobalKey<FormState>();
-
-  final TextEditingController titleCtrl = TextEditingController();
-  final TextEditingController descCtrl = TextEditingController();
-  final TextEditingController locationCtrl = TextEditingController();
-  final TextEditingController maxTicketsCtrl = TextEditingController();
-  final TextEditingController priceCtrl = TextEditingController();
-  DateTime? startTime;
-  DateTime? endTime;
-
-  bool isLoading = false;
-  bool isRegistrationOpen = true;
-  String eventStatus = "Sắp diễn ra";
-  int registeredTickets = 0;
-
-  // ── Image picker state ──────────────────────────────────────
-  File? _pickedImageFile;
-  bool _isUploadingImage = false;
-  final ImagePicker _imagePicker = ImagePicker();
-
-  final List<String> statuses = ["Sắp diễn ra", "Đang diễn ra", "Đã kết thúc"];
-
-  Future<void> _pickImage() async {
-    try {
-      final picked = await _imagePicker.pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 1920,
-        maxHeight: 1080,
-        imageQuality: 85,
-      );
-      if (picked != null) {
-        setState(() => _pickedImageFile = File(picked.path));
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text("Lỗi chọn ảnh: $e")));
-      }
-    }
-  }
-
-  void _removeImage() => setState(() => _pickedImageFile = null);
-
-  Future<void> handleCreate() async {
-    if (!_formKey.currentState!.validate() ||
-        startTime == null ||
-        endTime == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Vui lòng nhập đầy đủ thông tin")),
-      );
-      return;
-    }
-
-    // Validate ngày bắt đầu < ngày kết thúc
-    if (startTime!.isAfter(endTime!)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("❌ Ngày bắt đầu phải trước ngày kết thúc"),
-          backgroundColor: Colors.red,
-        ),
-      );
-      return;
-    }
-
-    if (startTime!.isAtSameMomentAs(endTime!)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("❌ Ngày bắt đầu và kết thúc không được giống nhau"),
-          backgroundColor: Colors.red,
-        ),
-      );
-      return;
-    }
-
-    setState(() => isLoading = true);
-
-    // Upload ảnh trước nếu người dùng đã chọn
-    String? uploadedImageUrl;
-    if (_pickedImageFile != null) {
-      setState(() => _isUploadingImage = true);
-      uploadedImageUrl = await EventService.uploadEventImage(_pickedImageFile!);
-      setState(() => _isUploadingImage = false);
-      if (uploadedImageUrl == null && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("⚠️ Upload ảnh thất bại. Tạo sự kiện không có ảnh."),
-            backgroundColor: Colors.orange,
-          ),
-        );
-      }
-    }
-
-    final newEvent = Event(
-      title: titleCtrl.text,
-      description: descCtrl.text,
-      location: locationCtrl.text,
-      startTime: startTime!,
-      endTime: endTime!,
-      maxTickets: int.tryParse(maxTicketsCtrl.text) ?? 0,
-      price: double.tryParse(priceCtrl.text) ?? 0.0,
-      isRegistrationOpen: isRegistrationOpen,
-      status: eventStatus,
-      registeredTickets: registeredTickets,
-      imageUrl: uploadedImageUrl,
-    );
-
-    try {
-      final created = await EventService.createEvent(newEvent);
-
-      setState(() => isLoading = false);
-
-      if (created != null) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text("Tạo sự kiện thành công")));
-        Navigator.pop(context, true);
-      } else {
-        if (!mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text("Tạo sự kiện thất bại")));
-      }
-    } on ApiException catch (e) {
-      setState(() => isLoading = false);
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(e.message)));
-    } catch (e) {
-      setState(() => isLoading = false);
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text("Lỗi: $e")));
-    }
-  }
-
-  Future<void> pickDateTime(bool isStart) async {
+  Future<void> pickDateTime(BuildContext context, bool isStart) async {
     final today = DateTime.now();
+    final currentStart = controller.startTime.value;
+    final currentEnd = controller.endTime.value;
+
     final pickedDate = await showDatePicker(
       context: context,
       initialDate: isStart
-          ? (startTime ?? today)
-          : (endTime ?? today.add(const Duration(hours: 1))),
+          ? (currentStart ?? today)
+          : (currentEnd ?? today.add(const Duration(hours: 1))),
       firstDate: today,
       lastDate: DateTime(2100),
     );
     if (pickedDate == null) return;
-    if (!mounted) return;
+    if (!context.mounted) return;
 
     final pickedTime = await showTimePicker(
       context: context,
       initialTime: isStart
-          ? (startTime != null
-                ? TimeOfDay.fromDateTime(startTime!)
+          ? (currentStart != null
+                ? TimeOfDay.fromDateTime(currentStart)
                 : TimeOfDay.now())
-          : (endTime != null
-                ? TimeOfDay.fromDateTime(endTime!)
+          : (currentEnd != null
+                ? TimeOfDay.fromDateTime(currentEnd)
                 : TimeOfDay.now()),
     );
     if (pickedTime == null) return;
 
-    final dateTime = DateTime(
+    final dateTime = DateTime.utc(
       pickedDate.year,
       pickedDate.month,
       pickedDate.day,
@@ -187,17 +43,11 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
       pickedTime.minute,
     );
 
-    setState(() {
-      if (isStart) {
-        startTime = dateTime;
-        // Nếu endTime cũ nhỏ hơn startTime mới, auto set endTime
-        if (endTime != null && endTime!.isBefore(startTime!)) {
-          endTime = startTime!.add(const Duration(hours: 1));
-        }
-      } else {
-        endTime = dateTime;
-      }
-    });
+    if (isStart) {
+      controller.setStartTime(dateTime);
+    } else {
+      controller.setEndTime(dateTime);
+    }
   }
 
   @override
@@ -253,7 +103,7 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
             color: textPrimary,
             size: 18,
           ),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => Get.back(),
         ),
         titleTextStyle: const TextStyle(
           color: textPrimary,
@@ -269,7 +119,7 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Form(
-            key: _formKey,
+            key: controller.formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -320,37 +170,34 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                       const SizedBox(height: 14),
 
                       // Preview / Picker area
-                      GestureDetector(
-                        onTap: _isUploadingImage ? null : _pickImage,
+                      Obx(() => GestureDetector(
+                        onTap: controller.isUploadingImage.value ? null : controller.pickImage,
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 250),
                           height: 180,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
-                              color: _pickedImageFile != null
+                              color: controller.pickedImageFile.value != null
                                   ? primaryAmethyst.withValues(alpha: 0.6)
                                   : borderSlate,
-                              width: _pickedImageFile != null ? 2 : 1.5,
-                              style: _pickedImageFile != null
-                                  ? BorderStyle.solid
-                                  : BorderStyle.solid,
+                              width: controller.pickedImageFile.value != null ? 2 : 1.5,
+                              style: BorderStyle.solid,
                             ),
-                            color: _pickedImageFile != null
+                            color: controller.pickedImageFile.value != null
                                 ? Colors.transparent
                                 : const Color(0xFFF8FAFC),
                           ),
-                          child: _pickedImageFile != null
+                          child: controller.pickedImageFile.value != null
                               ? ClipRRect(
                                   borderRadius: BorderRadius.circular(13),
                                   child: Stack(
                                     fit: StackFit.expand,
                                     children: [
                                       Image.file(
-                                        _pickedImageFile!,
+                                        controller.pickedImageFile.value!,
                                         fit: BoxFit.cover,
                                       ),
-                                      // Gradient overlay
                                       Positioned.fill(
                                         child: DecoratedBox(
                                           decoration: BoxDecoration(
@@ -359,15 +206,12 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                                               end: Alignment.bottomCenter,
                                               colors: [
                                                 Colors.transparent,
-                                                Colors.black.withValues(
-                                                  alpha: 0.35,
-                                                ),
+                                                Colors.black.withValues(alpha: 0.35),
                                               ],
                                             ),
                                           ),
                                         ),
                                       ),
-                                      // Nút xóa + đổi ảnh
                                       Positioned(
                                         top: 8,
                                         right: 8,
@@ -376,19 +220,18 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                                             _ImageActionButton(
                                               icon: Icons.edit_rounded,
                                               label: "Đổi ảnh",
-                                              onTap: _pickImage,
+                                              onTap: controller.pickImage,
                                             ),
                                             const SizedBox(width: 8),
                                             _ImageActionButton(
                                               icon: Icons.close_rounded,
                                               label: "Xóa",
-                                              onTap: _removeImage,
+                                              onTap: controller.removeImage,
                                               isDestructive: true,
                                             ),
                                           ],
                                         ),
                                       ),
-                                      // Label phía dưới
                                       const Positioned(
                                         bottom: 10,
                                         left: 0,
@@ -412,9 +255,7 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                                     Container(
                                       padding: const EdgeInsets.all(16),
                                       decoration: BoxDecoration(
-                                        color: primaryAmethyst.withValues(
-                                          alpha: 0.08,
-                                        ),
+                                        color: primaryAmethyst.withValues(alpha: 0.08),
                                         shape: BoxShape.circle,
                                       ),
                                       child: const Icon(
@@ -443,7 +284,7 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                                   ],
                                 ),
                         ),
-                      ),
+                      )),
                     ],
                   ),
                 ),
@@ -477,111 +318,56 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                       ),
                       const SizedBox(height: 16),
 
-                      // Tiêu đề sự kiện
                       TextFormField(
-                        controller: titleCtrl,
-                        decoration: inputStyle(
-                          "Tiêu đề sự kiện *",
-                          Icons.title_rounded,
-                        ),
-                        style: const TextStyle(
-                          color: textPrimary,
-                          fontSize: 15,
-                        ),
-                        validator: (v) => v == null || v.isEmpty
-                            ? "Vui lòng nhập tiêu đề"
-                            : null,
+                        controller: controller.titleCtrl,
+                        decoration: inputStyle("Tiêu đề sự kiện *", Icons.title_rounded),
+                        style: const TextStyle(color: textPrimary, fontSize: 15),
+                        validator: (v) => v == null || v.isEmpty ? "Vui lòng nhập tiêu đề" : null,
                       ),
                       const SizedBox(height: 16),
 
-                      // Mô tả
                       TextFormField(
-                        controller: descCtrl,
-                        decoration: inputStyle(
-                          "Mô tả sự kiện",
-                          Icons.description_rounded,
-                        ),
+                        controller: controller.descCtrl,
+                        decoration: inputStyle("Mô tả sự kiện *", Icons.description_rounded),
                         maxLines: 4,
-                        style: const TextStyle(
-                          color: textPrimary,
-                          fontSize: 15,
-                        ),
+                        style: const TextStyle(color: textPrimary, fontSize: 15),
+                        validator: (v) => v == null || v.trim().isEmpty ? "Vui lòng nhập mô tả" : null,
                       ),
                       const SizedBox(height: 16),
 
-                      // Địa điểm
                       TextFormField(
-                        controller: locationCtrl,
-                        decoration: inputStyle(
-                          "Địa điểm",
-                          Icons.location_on_rounded,
-                        ),
-                        style: const TextStyle(
-                          color: textPrimary,
-                          fontSize: 15,
-                        ),
+                        controller: controller.locationCtrl,
+                        decoration: inputStyle("Địa điểm *", Icons.location_on_rounded),
+                        style: const TextStyle(color: textPrimary, fontSize: 15),
+                        validator: (v) => v == null || v.trim().isEmpty ? "Vui lòng nhập địa điểm" : null,
                       ),
                       const SizedBox(height: 16),
 
-                      // Số lượng vé tối đa
                       TextFormField(
-                        controller: maxTicketsCtrl,
+                        controller: controller.maxTicketsCtrl,
                         keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                        ],
-                        decoration: inputStyle(
-                          "Số lượng vé tối đa *",
-                          Icons.confirmation_number_rounded,
-                        ),
-                        style: const TextStyle(
-                          color: textPrimary,
-                          fontSize: 15,
-                        ),
+                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                        decoration: inputStyle("Số lượng vé tối đa *", Icons.confirmation_number_rounded),
+                        style: const TextStyle(color: textPrimary, fontSize: 15),
                         validator: (v) {
-                          if (v == null || v.isEmpty) {
-                            return "Vui lòng nhập số lượng vé";
-                          }
-                          if (int.tryParse(v) == null) {
-                            return "Vui lòng nhập số nguyên dương";
-                          }
-                          if (int.parse(v) <= 0) {
-                            return "Số vé phải lớn hơn 0";
-                          }
+                          if (v == null || v.isEmpty) return "Vui lòng nhập số lượng vé";
+                          if (int.tryParse(v) == null) return "Vui lòng nhập số nguyên dương";
+                          if (int.parse(v) <= 0) return "Số vé phải lớn hơn 0";
                           return null;
                         },
                       ),
                       const SizedBox(height: 16),
 
-                      // Giá vé
                       TextFormField(
-                        controller: priceCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        inputFormatters: [
-                          FilteringTextInputFormatter.allow(
-                            RegExp(r'^\d+(\.\d{0,2})?$'),
-                          ),
-                        ],
-                        decoration: inputStyle(
-                          "Giá vé (đ) *",
-                          Icons.local_offer_rounded,
-                        ),
-                        style: const TextStyle(
-                          color: textPrimary,
-                          fontSize: 15,
-                        ),
+                        controller: controller.priceCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d+(\.\d{0,2})?$'))],
+                        decoration: inputStyle("Giá vé (đ) *", Icons.local_offer_rounded),
+                        style: const TextStyle(color: textPrimary, fontSize: 15),
                         validator: (v) {
-                          if (v == null || v.isEmpty) {
-                            return "Vui lòng nhập giá vé";
-                          }
-                          if (double.tryParse(v) == null) {
-                            return "Vui lòng nhập giá hợp lệ";
-                          }
-                          if (double.parse(v) < 0) {
-                            return "Giá vé không được âm";
-                          }
+                          if (v == null || v.isEmpty) return "Vui lòng nhập giá vé";
+                          if (double.tryParse(v) == null) return "Vui lòng nhập giá hợp lệ";
+                          if (double.parse(v) < 0) return "Giá vé không được âm";
                           return null;
                         },
                       ),
@@ -618,70 +404,49 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                       ),
                       const SizedBox(height: 16),
 
-                      // Mở đăng ký switch
-                      SwitchListTile.adaptive(
-                        title: const Text(
-                          "Mở đăng ký",
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 15,
-                            color: textPrimary,
+                      Obx(() {
+                        bool isLocked = controller.startTime.value != null && 
+                                        DateTime.now().isAfter(controller.startTime.value!.subtract(const Duration(days: 1)));
+                        return SwitchListTile.adaptive(
+                          title: const Text(
+                            "Mở đăng ký",
+                            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: textPrimary),
                           ),
-                        ),
-                        subtitle: const Text(
-                          "Cho phép người dùng đặt vé tham dự sự kiện này",
-                          style: TextStyle(fontSize: 12, color: textSecondary),
-                        ),
-                        value: isRegistrationOpen,
-                        onChanged: (val) {
-                          setState(() => isRegistrationOpen = val);
-                        },
-                        activeThumbColor: Colors.white,
-                        activeTrackColor: primaryAmethyst,
-                        inactiveThumbColor: Colors.white,
-                        inactiveTrackColor: borderSlate,
-                        contentPadding: EdgeInsets.zero,
-                      ),
+                          subtitle: Text(
+                            isLocked ? "Đã hết thời gian đăng ký (còn dưới 1 ngày)" : "Cho phép người dùng đặt vé tham dự sự kiện này",
+                            style: TextStyle(fontSize: 12, color: isLocked ? Colors.red : textSecondary),
+                          ),
+                          value: isLocked ? false : controller.isRegistrationOpen.value,
+                          onChanged: isLocked ? null : (val) => controller.isRegistrationOpen.value = val,
+                          activeThumbColor: Colors.white,
+                          activeTrackColor: primaryAmethyst,
+                          inactiveThumbColor: Colors.white,
+                          inactiveTrackColor: borderSlate,
+                          contentPadding: EdgeInsets.zero,
+                        );
+                      }),
                       const Divider(color: borderSlate, height: 24),
 
-                      // Trạng thái dropdown
-                      DropdownButtonFormField<String>(
-                        initialValue: eventStatus,
-                        decoration: inputStyle(
-                          "Trạng thái",
-                          Icons.info_outline_rounded,
-                        ),
-                        style: const TextStyle(
-                          color: textPrimary,
-                          fontSize: 15,
-                        ),
-                        items: statuses
-                            .map(
-                              (status) => DropdownMenuItem(
-                                value: status,
-                                child: Text(
-                                  status,
-                                  style: const TextStyle(color: textPrimary),
-                                ),
-                              ),
-                            )
+                      Obx(() => DropdownButtonFormField<String>(
+                        initialValue: controller.eventStatus.value,
+                        decoration: inputStyle("Trạng thái", Icons.info_outline_rounded),
+                        style: const TextStyle(color: textPrimary, fontSize: 15),
+                        items: controller.statuses
+                            .map((status) => DropdownMenuItem(
+                                  value: status,
+                                  child: Text(status, style: const TextStyle(color: textPrimary)),
+                                ))
                             .toList(),
                         onChanged: (val) {
-                          if (val != null) {
-                            setState(() => eventStatus = val);
-                          }
+                          if (val != null) controller.eventStatus.value = val;
                         },
-                      ),
+                      )),
                       const Divider(color: borderSlate, height: 24),
 
-                      // Ngày bắt đầu
                       GestureDetector(
-                        onTap: () => pickDateTime(true),
+                        onTap: () => pickDateTime(context, true),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 14,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(12),
@@ -693,46 +458,31 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
-                                    'Ngày bắt đầu',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: textSecondary,
-                                    ),
-                                  ),
+                                  const Text('Ngày bắt đầu', style: TextStyle(fontSize: 11, color: textSecondary)),
                                   const SizedBox(height: 4),
-                                  Text(
-                                    startTime == null
+                                  Obx(() => Text(
+                                    controller.startTime.value == null
                                         ? "Chọn ngày bắt đầu"
-                                        : formatter.format(startTime!),
+                                        : formatter.format(controller.startTime.value!),
                                     style: TextStyle(
-                                      color: startTime == null
-                                          ? textSecondary
-                                          : textPrimary,
+                                      color: controller.startTime.value == null ? textSecondary : textPrimary,
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
                                     ),
-                                  ),
+                                  )),
                                 ],
                               ),
-                              const Icon(
-                                Icons.calendar_month_rounded,
-                                color: primaryAmethyst,
-                              ),
+                              const Icon(Icons.calendar_month_rounded, color: primaryAmethyst),
                             ],
                           ),
                         ),
                       ),
                       const SizedBox(height: 12),
 
-                      // Ngày kết thúc
                       GestureDetector(
-                        onTap: () => pickDateTime(false),
+                        onTap: () => pickDateTime(context, false),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 14,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(12),
@@ -744,87 +494,69 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
-                                    'Ngày kết thúc',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: textSecondary,
-                                    ),
-                                  ),
+                                  const Text('Ngày kết thúc', style: TextStyle(fontSize: 11, color: textSecondary)),
                                   const SizedBox(height: 4),
-                                  Text(
-                                    endTime == null
+                                  Obx(() => Text(
+                                    controller.endTime.value == null
                                         ? "Chọn ngày kết thúc"
-                                        : formatter.format(endTime!),
+                                        : formatter.format(controller.endTime.value!),
                                     style: TextStyle(
-                                      color: endTime == null
-                                          ? textSecondary
-                                          : textPrimary,
+                                      color: controller.endTime.value == null ? textSecondary : textPrimary,
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
                                     ),
-                                  ),
+                                  )),
                                 ],
                               ),
-                              const Icon(
-                                Icons.calendar_month_rounded,
-                                color: primaryAmethyst,
-                              ),
+                              const Icon(Icons.calendar_month_rounded, color: primaryAmethyst),
                             ],
                           ),
                         ),
                       ),
 
-                      // Duration info box
-                      if (startTime != null && endTime != null) ...[
-                        const SizedBox(height: 16),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: primaryAmethyst.withValues(alpha: 0.05),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: primaryAmethyst.withValues(alpha: 0.15),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.timer_outlined,
-                                color: primaryAmethyst,
-                                size: 20,
+                      Obx(() {
+                        if (controller.startTime.value != null && controller.endTime.value != null) {
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 16),
+                            child: Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: primaryAmethyst.withValues(alpha: 0.05),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: primaryAmethyst.withValues(alpha: 0.15)),
                               ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  'Thời lượng sự kiện: ${endTime!.difference(startTime!).inHours}h ${endTime!.difference(startTime!).inMinutes % 60}m',
-                                  style: const TextStyle(
-                                    color: primaryAmethyst,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.timer_outlined, color: primaryAmethyst, size: 20),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'Thời lượng sự kiện: ${controller.endTime.value!.difference(controller.startTime.value!).inHours}h ${controller.endTime.value!.difference(controller.startTime.value!).inMinutes % 60}m',
+                                      style: const TextStyle(color: primaryAmethyst, fontSize: 13, fontWeight: FontWeight.w600),
+                                    ),
                                   ),
-                                ),
+                                ],
                               ),
-                            ],
-                          ),
-                        ),
-                      ],
+                            ),
+                          );
+                        }
+                        return const SizedBox.shrink();
+                      }),
                     ],
                   ),
                 ),
                 const SizedBox(height: 24),
 
-                // Button submit
-                Container(
+                Obx(() => Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
                     gradient: LinearGradient(
-                      colors: isLoading
+                      colors: controller.isLoading.value
                           ? [borderSlate, borderSlate]
                           : [primaryAmethyst, secondaryViolet],
                     ),
                     boxShadow: [
-                      if (!isLoading)
+                      if (!controller.isLoading.value)
                         BoxShadow(
                           color: primaryAmethyst.withValues(alpha: 0.25),
                           blurRadius: 12,
@@ -833,28 +565,21 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                     ],
                   ),
                   child: ElevatedButton(
-                    onPressed: isLoading ? null : handleCreate,
+                    onPressed: controller.isLoading.value ? null : controller.createEvent,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.transparent,
                       shadowColor: Colors.transparent,
                       padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
-                    child: isLoading
+                    child: controller.isLoading.value
                         ? const SizedBox(
                             height: 20,
                             width: 20,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2.5,
-                            ),
+                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
                           )
                         : Text(
-                            _isUploadingImage
-                                ? "Đang upload ảnh..."
-                                : "Tạo sự kiện",
+                            controller.isUploadingImage.value ? "Đang upload ảnh..." : "Tạo sự kiện",
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
@@ -863,7 +588,7 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
                             ),
                           ),
                   ),
-                ),
+                )),
                 const SizedBox(height: 20),
               ],
             ),
@@ -873,8 +598,6 @@ class _EventCreateScreenState extends State<EventCreateScreen> {
     );
   }
 }
-
-// ── Nút action trên ảnh preview (Đổi / Xóa) ────────────────────────────────────
 
 class _ImageActionButton extends StatelessWidget {
   final IconData icon;

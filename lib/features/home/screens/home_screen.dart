@@ -39,7 +39,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // PageController and Timer for Auto-scrolling Featured Banner
   late PageController _pageController;
-  int _currentPage = 0;
+  final ValueNotifier<int> _currentPageNotifier = ValueNotifier<int>(0);
   Timer? _carouselTimer;
 
   // FavoriteController & UserController - GetX
@@ -74,18 +74,19 @@ class _HomeScreenState extends State<HomeScreen> {
     _carouselTimer?.cancel();
     _pageController.dispose();
     searchController.dispose();
+    _currentPageNotifier.dispose();
     super.dispose();
   }
 
   void _startAutoPlay(int length) {
     _carouselTimer?.cancel();
     if (length <= 1) return;
-    _currentPage = 0;
+    _currentPageNotifier.value = 0;
     _carouselTimer = Timer.periodic(const Duration(seconds: 4), (timer) {
       if (_pageController.hasClients) {
-        _currentPage = (_currentPage + 1) % length;
+        int nextPage = (_currentPageNotifier.value + 1) % length;
         _pageController.animateToPage(
-          _currentPage,
+          nextPage,
           duration: const Duration(milliseconds: 600),
           curve: Curves.easeInOutCubic,
         );
@@ -600,7 +601,7 @@ class _HomeScreenState extends State<HomeScreen> {
           child: PageView.builder(
             controller: _pageController,
             onPageChanged: (index) {
-              setState(() => _currentPage = index);
+              _currentPageNotifier.value = index;
             },
             itemCount: _bannerImages.length,
             itemBuilder: (context, index) {
@@ -621,6 +622,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Image.asset(
                     _bannerImages[index],
                     fit: BoxFit.cover,
+                    cacheHeight: 600, // 200 * 3
                     errorBuilder: (_, __, ___) => Container(
                       color: AppColors.surface,
                       child: const Center(
@@ -639,24 +641,29 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 12),
         // Dot indicators
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(
-            _bannerImages.length,
-            (index) => AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeInOut,
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              width: _currentPage == index ? 24 : 8,
-              height: 8,
-              decoration: BoxDecoration(
-                color: _currentPage == index
-                    ? AppColors.primary
-                    : AppColors.primary.withValues(alpha: 0.25),
-                borderRadius: BorderRadius.circular(4),
+        ValueListenableBuilder<int>(
+          valueListenable: _currentPageNotifier,
+          builder: (context, currentPage, child) {
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(
+                _bannerImages.length,
+                (index) => AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeInOut,
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  width: currentPage == index ? 24 : 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: currentPage == index
+                        ? AppColors.primary
+                        : AppColors.primary.withValues(alpha: 0.25),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ],
     );
@@ -711,16 +718,19 @@ class _HomeScreenState extends State<HomeScreen> {
                           ? Image.network(
                               '${AppConstants.baseStaticUrl}${event.imageUrl}',
                               fit: BoxFit.cover,
+                              cacheHeight: 450, // approx 150 * 3
                               errorBuilder: (context, error, stackTrace) {
                                 return Image.asset(
                                   "assets/images/events/event.png",
                                   fit: BoxFit.cover,
+                                  cacheHeight: 450,
                                 );
                               },
                             )
                           : Image.asset(
                               "assets/images/events/event.png",
                               fit: BoxFit.cover,
+                              cacheHeight: 450,
                             ),
                     ),
                     Positioned(

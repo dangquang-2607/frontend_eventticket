@@ -369,6 +369,7 @@ class _EventBannerImage extends StatelessWidget {
         height: 108,
         width: double.infinity,
         fit: BoxFit.cover,
+        cacheHeight: 324, // 108 * 3 (pixel ratio)
         loadingBuilder: (context, child, loadingProgress) {
           if (loadingProgress == null) return child;
           return Container(
@@ -394,6 +395,7 @@ class _EventBannerImage extends StatelessWidget {
     height: 108,
     width: double.infinity,
     fit: BoxFit.cover,
+    cacheHeight: 324,
     errorBuilder: (_, __, ___) => Container(
       height: 108,
       color: Colors.grey.shade200,

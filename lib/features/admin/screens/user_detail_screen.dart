@@ -960,8 +960,20 @@ class _UserDetailScreenState extends State<UserDetailScreen>
       try { endDt = DateTime.parse(eventEnd.toString()).toLocal(); } catch (_) {}
     }
 
+    String dynamicStatus = status;
+    if (startDt != null && endDt != null) {
+      final now = DateTime.now();
+      if (now.isBefore(startDt)) {
+        dynamicStatus = 'Sắp diễn ra';
+      } else if (now.isAfter(endDt)) {
+        dynamicStatus = 'Đã kết thúc';
+      } else {
+        dynamicStatus = 'Đang diễn ra';
+      }
+    }
+
     // Xác định màu theo trạng thái
-    final statusLow = status.toLowerCase();
+    final statusLow = dynamicStatus.toLowerCase();
     final isUpcoming = statusLow.contains('sắp') || statusLow.contains('upcoming');
     final isOngoing = statusLow.contains('đang') || statusLow.contains('ongoing');
     Color accentColor;
@@ -1185,11 +1197,6 @@ class _UserDetailScreenState extends State<UserDetailScreen>
     final status = (e['eventStatus'] as String?) ?? '';
     final startTime = e['eventStartTime'];
     final endTime = e['eventEndTime'];
-    final isUpcoming = status.toLowerCase().contains('upcoming') ||
-        status.toLowerCase().contains('sắp');
-    final isOngoing = status.toLowerCase().contains('ongoing') ||
-        status.toLowerCase().contains('đang');
-
     // Parse start date for the calendar display
     DateTime? startDt;
     DateTime? endDt;
@@ -1199,6 +1206,23 @@ class _UserDetailScreenState extends State<UserDetailScreen>
     if (endTime != null) {
       try { endDt = DateTime.parse(endTime.toString()).toLocal(); } catch (_) {}
     }
+
+    String dynamicStatus = status;
+    if (startDt != null && endDt != null) {
+      final now = DateTime.now();
+      if (now.isBefore(startDt)) {
+        dynamicStatus = 'Sắp diễn ra';
+      } else if (now.isAfter(endDt)) {
+        dynamicStatus = 'Đã kết thúc';
+      } else {
+        dynamicStatus = 'Đang diễn ra';
+      }
+    }
+
+    final isUpcoming = dynamicStatus.toLowerCase().contains('upcoming') ||
+        dynamicStatus.toLowerCase().contains('sắp');
+    final isOngoing = dynamicStatus.toLowerCase().contains('ongoing') ||
+        dynamicStatus.toLowerCase().contains('đang');
 
     Color accentColor;
     String statusLabel;

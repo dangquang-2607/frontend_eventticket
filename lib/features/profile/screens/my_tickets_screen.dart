@@ -406,11 +406,29 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
     );
   }
 
+  String _getDynamicStatus(Map<String, dynamic> ticket) {
+    try {
+      final now = DateTime.now();
+      final startTimeStr = ticket["eventStartTime"];
+      final endTimeStr = ticket["eventEndTime"];
+      
+      if (startTimeStr != null && endTimeStr != null) {
+        final startTime = DateTime.parse(startTimeStr).toLocal();
+        final endTime = DateTime.parse(endTimeStr).toLocal();
+        
+        if (now.isBefore(startTime)) return "Sắp diễn ra";
+        if (now.isAfter(endTime)) return "Đã kết thúc";
+        return "Đang diễn ra";
+      }
+    } catch (_) {}
+    return ticket["eventStatus"] ?? "Sắp diễn ra";
+  }
+
   Widget _buildTicketCard(Map<String, dynamic> ticket) {
     final title = ticket["eventTitle"] ?? "Sự kiện";
     final location = ticket["eventLocation"] ?? "Không rõ địa điểm";
     final startTime = _formatDateTime(ticket["eventStartTime"]);
-    final status = ticket["eventStatus"] ?? "Sắp diễn ra";
+    final status = _getDynamicStatus(ticket);
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8),

@@ -33,8 +33,8 @@ class Event {
       title: json['title'],
       description: json['description'] ?? '',
       location: json['location'] ?? '',
-      startTime: DateTime.parse(json['startTime']).toLocal(),
-      endTime: DateTime.parse(json['endTime']).toLocal(),
+      startTime: DateTime.parse(json['startTime']).toUtc(),
+      endTime: DateTime.parse(json['endTime']).toUtc(),
       // Handle both field names from API: maxTickets or maxAttendees
       maxTickets: json['maxTickets'] ?? json['maxAttendees'] ?? 0,
       // Handle both field names from API: price or ticketPrice
@@ -54,8 +54,8 @@ class Event {
       "title": title,
       "description": description,
       "location": location,
-      "startTime": startTime.toIso8601String(),
-      "endTime": endTime.toIso8601String(),
+      "startTime": startTime.toUtc().toIso8601String(),
+      "endTime": endTime.toUtc().toIso8601String(),
       // Use API field names
       "maxAttendees": maxTickets,
       "ticketPrice": price,
